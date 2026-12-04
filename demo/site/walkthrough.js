@@ -509,7 +509,7 @@ function renderReports() {
   const o = COV.other_active[0];
   R.innerHTML = `<section class="panel">
     <div class="chart" id="hist"><div class="rows">
-      ${crow("pre", `Before cancellation<span class="soft">${ts(pre.at)} to ${ts(post.at)}</span>`, tile("then", "", pre.available, 0, `${COV.net} ${MINUS} ${o.quantity} ${MINUS} ${c.quantity} = ${pre.available} units available`) + `<div class="tile short" data-units="${pre.short}" style="left:${pct(pre.available)};width:${pct(pre.short)}"><span class="tl"><span class="id">short</span></span></div>`, "")}
+      ${crow("pre", `Before cancellation<span class="soft">${ts(pre.at)} to ${ts(post.at)}</span>`, tile("then", "", pre.available, 0, `${COV.net} ${MINUS} ${o.quantity} ${MINUS} ${c.quantity} = ${pre.available} units available`) + `<div class="tile short" data-units="${pre.short}" style="left:${pct(pre.available)};width:${pct(pre.short)}"><span class="tl"><span class="id">${pre.short} units short</span></span></div>`, "")}
       ${crow("post", `After cancellation<span class="soft">from ${ts(post.at)}</span>`, tile("cov", "", post.available, 0, `${COV.net} ${MINUS} ${o.quantity} = ${post.available} units available`), "", " key")}
       ${crow("inv", "Billed on this invoice", tile("inv", "", CTX.quantity, 0, `${CTX.quantity} units billed on this invoice`), "", " key")}
     </div>
