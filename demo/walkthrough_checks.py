@@ -86,7 +86,7 @@ TILES_JS = """(root) => {
       if (t.classList.contains('out-left') || t.classList.contains('out-right')) {
         for (const o of tiles) if (o !== t) { const q = o.getBoundingClientRect();
           if (lr.left < q.right && lr.right > q.left && lr.top < q.bottom && lr.bottom > q.top) bad.push('overlaps: ' + l.textContent); }
-      } else if (getComputedStyle(t).position === 'absolute' && (lr.right > r.right + 1 || lr.left < r.left - 1)) bad.push('outside its tile: ' + l.textContent);
+      } else if (getComputedStyle(t).position === 'absolute' && (lr.right > r.right + 1 || lr.left < r.left - 1 || lr.top < r.top - 1 || lr.bottom > r.bottom + 1)) bad.push('outside its tile: ' + l.textContent);
     }
   }
   return {bad, widths};
@@ -107,6 +107,8 @@ SMALL_JS = """() => { const out = [];
 BAR_JS = """() => { const r = (s) => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return {in: b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth, fits: e.scrollWidth <= e.clientWidth + 1, h: b.height}; };
   return {next: r('#next'), back: r('#back'), fixed: getComputedStyle(document.querySelector('.bar')).position}; }"""
 CANVAS_JS = """() => ({bg: getComputedStyle(document.body).backgroundColor, img: getComputedStyle(document.body).backgroundImage, html: getComputedStyle(document.documentElement).backgroundImage})"""
+CALC_JS = """() => [...document.querySelectorAll('#calc li')].map(li => { const l = li.querySelector('.cl'), v = li.querySelector('.cv'), a = l.getBoundingClientRect(), b = v.getBoundingClientRect();
+  return {rid: li.dataset.rid, label: l.innerText, value: v.innerText, together: b.top >= a.bottom - 1 && b.top - a.bottom <= 12 && b.left >= li.getBoundingClientRect().left - 1}; })"""
 STATIC_BAR = ".bar{position:static !important} body{padding-bottom:0 !important}"
 UNSTATIC = "() => document.querySelectorAll('style').forEach(s => s.textContent.includes('position:static !important') && s.remove())"
 VISIBLE_OPEN = "(k) => { const b = [...document.querySelectorAll(`[data-open=${k}]`)].find(x => x.offsetParent); if (b) b.click(); return !!b; }"
@@ -137,7 +139,7 @@ def main() -> int:
     def copy_rules(text, tag, narrative=True):
         need("—" not in text, f"{tag}: em dash in our text")
         need(not re.search(r"\bbills?\b", text, re.I), f"{tag}: 'bill' in our text (the environment says invoice)")
-        need(not re.search(r"\bcanceled\b|another bill|other bills", text, re.I), f"{tag}: inconsistent term")
+        need(not re.search(r"another bill|other bills", text, re.I), f"{tag}: inconsistent term")
         if narrative:
             need(not re.search(r"\bok:|\btrue\b|\bfalse\b", text), f"{tag}: a raw value in the narrative")
 
@@ -290,20 +292,27 @@ def main() -> int:
                 ntiles = page.evaluate("() => document.querySelectorAll('#records .tile').length")
                 need((ntiles > 0) == (n == 4), f"{tag}: the quantity chart appears on a turn other than the coverage turn ({ntiles} tiles)")
                 need("Cancelled, cancelled" not in detail, f"{tag}: repeated wording")
+                o, c = cov["other_active"][0], cov["cancelled"][0]
+                r1_, r2_ = cov["receipts"]
+                calc_rows = page.evaluate(CALC_JS)
+                if n in (2, 3):
+                    need(not page.is_visible("#records") and page.is_visible("#calc"), f"{tag}: the arithmetic is not beside the explanation")
+                    need(all(r["together"] for r in calc_rows), f"{tag}: an equation is separated from its label ({calc_rows})")
+                    side = page.evaluate("() => { const t = document.querySelector('.head-text').getBoundingClientRect(), c = document.querySelector('#calc').getBoundingClientRect(); return {beside: c.left >= t.right - 1 && c.top < t.bottom, below: c.top >= t.bottom - 1}; }")
+                    need(side["beside"] if not narrow else side["below"], f"{tag}: the arithmetic should sit {'beside' if not narrow else 'directly under'} the explanation ({side})")
+                else:
+                    need(not page.is_visible("#calc"), f"{tag}: an arithmetic panel on a step without one")
                 if n == 2:
-                    rids = page.evaluate("() => [...document.querySelectorAll('#records li[data-rid]')].map(r => r.dataset.rid)")
-                    o, c = cov["other_active"][0], cov["cancelled"][0]
-                    need(rids == [W["context"]["invoice"], o["id"], c["id"]] and detail.startswith("Invoice under review") and f"{W['context']['quantity']} EA" in detail
-                         and f"{o['quantity']} EA deducted from receipt coverage" in detail and f"{c['quantity']} EA excluded" in detail and "Cancelled invoice" in detail and "Other active invoice" in detail, f"{tag}: the invoices on the line and their treatment")
-                    need("same receipts" not in page.inner_text("#lede"), f"{tag}: the lede says every invoice draws on the receipts")
-                    gap = page.evaluate("() => Math.max(...[...document.querySelectorAll('#records li[data-rid]')].map(l => l.lastElementChild.getBoundingClientRect().left - l.firstElementChild.getBoundingClientRect().left))")
-                    need(gap <= 280, f"{tag}: the quantities sit far from their labels ({gap}px)")
-                    need(len(set(page.evaluate("() => [...document.querySelectorAll('#records li[data-rid]')].map(r => r.className + getComputedStyle(r).fontWeight + getComputedStyle(r).color)"))) == 1, f"{tag}: the two invoices are not styled alike")
-                    need(not any(x in detail for x in ("D-2 10:20", "D‑2 10:20", "607.20", "312.80")), f"{tag}: source data repeated under the screen")
+                    need(page.inner_text("#lede") == f"Three invoices refer to this purchase-order line. The agents are reviewing the {W['context']['quantity']}-unit invoice. One other invoice is still active. The third was canceled.", f"{tag}: the caption")
+                    need([r["rid"] for r in calc_rows] == [W["context"]["invoice"], o["id"], c["id"]]
+                         and [r["value"] for r in calc_rows] == [f"{W['context']['quantity']} units under review", f"{o['quantity']} units billed", "canceled · 0 units deducted"]
+                         and [r["label"].split(" INV-")[0] for r in calc_rows] == ["Invoice under review", "Other active invoice", f"{c['quantity']}-unit invoice"], f"{tag}: the three invoices' roles ({calc_rows})")
                 if n == 3:
-                    need(f"{chk['available']} EA available, {chk['short']} EA short" in detail and "Reconstructed from recorded posting times" in detail and f"= {cov['net']} EA posted" in detail, f"{tag}: receipts and the reconstructed figures")
-                    need(page.inner_text("#lede") == f"When the {W['context']['quantity']}-unit invoice was first checked, only {cov['receipts'][0]['quantity']} units had been recorded as received. A later receipt added {cov['receipts'][1]['quantity']}, bringing total posted receipts on this purchase-order line to {cov['net']}.", f"{tag}: the receipts sentence")
-                    need("Fail" not in detail and "available coverage" not in detail.lower(), f"{tag}: the stored result or available coverage confused with the reconstruction")
+                    need(page.inner_text("#lede") == "At the original check, only the first receipt was on file. A second receipt was posted before the agents began their investigation.", f"{tag}: the caption")
+                    need([r["value"] for r in calc_rows] == [f"{W['context']['quantity']} billed − {r1_['quantity']} recorded as received = {chk['short']} units short",
+                                                             f"{r1_['quantity']} on the first receipt + {r2_['quantity']} on the second = {cov['net']} units recorded as received"]
+                         and calc_rows[0]["label"].startswith("At the original check") and "Reconstructed from recorded posting times" in calc_rows[0]["label"]
+                         and calc_rows[1]["label"].startswith("At the start of the investigation"), f"{tag}: the two equations and their labels ({calc_rows})")
                 if n == 4:
                     tiles = page.evaluate(TILES_JS, "#records")
                     need(not tiles["bad"], f"{tag}: tile labels: {tiles['bad']}")
@@ -312,30 +321,29 @@ def main() -> int:
                     order = page.evaluate("() => [...document.querySelectorAll('#records .row')].map(r => r.dataset.row)")
                     need(order == ["receipts", "others", "coverage", "invoice"], f"{tag}: chart reading order {order}")
                     need(not page.query_selector(".match") and "=" not in page.inner_text("#lede"), f"{tag}: the match is repeated outside the chart")
-                    canc = page.inner_text("#records [data-row=cancelled]")
-                    need(cov["cancelled"][0]["id"] in canc and f"{cov['cancelled'][0]['quantity']} EA" in canc and "Not deducted" in canc and not page.query_selector("#records .tile.excluded"), f"{tag}: the cancelled invoice is a note, not a bar")
-                    need(page.inner_text("#take") == "Coverage reconciliation", f"{tag}: heading")
+                    need(not page.query_selector("#records .tile.excluded, #records [data-row=cancelled], #records [data-row=check]"), f"{tag}: a calculation repeated from another step")
+                    need(page.inner_text("#take") == f"How many of those {cov['net']} units were available for this invoice?", f"{tag}: heading")
                     need(page.evaluate("() => [...document.querySelectorAll('[data-open=exact]')].filter(b => b.offsetParent).length") == 1, f"{tag}: more than one Exact response link")
-                    checkrow = page.inner_text("#records [data-row=check]")
-                    need(f"{chk['available']} EA available, {chk['short']} EA short" in checkrow and "Reconstructed from recorded posting times" in checkrow, f"{tag}: the original-check line")
-                    need(f"{cov['available']} EA available" in page.inner_text("#records [data-row=coverage]"), f"{tag}: available coverage")
-                    lede = page.inner_text("#lede")
-                    need(lede.startswith(f"Of those {cov['net']} units, {cov['other_active'][0]['quantity']} were already billed on another active invoice. That leaves {cov['available']} available for this invoice. The cancelled {cov['cancelled'][0]['quantity']}-unit invoice contributes no deduction.")
-                         and "Coverage is sufficient on the current records" in lede and "must be refreshed before release" in lede and page.query_selector("#lede [data-tip=rule4]"), f"{tag}: the arithmetic, the conclusion and why a reprocess is needed")
+                    need(f"{cov['net']} received − {o['quantity']} billed elsewhere = {cov['available']} available" in page.inner_text("#records [data-row=coverage]")
+                         and f"{W['context']['quantity']} units billed on this invoice" in page.inner_text("#records [data-row=invoice]"), f"{tag}: the calculation and the invoice beneath it")
+                    rows4 = page.evaluate("() => ['coverage', 'invoice'].map(k => document.querySelector(`#records [data-row=${k}]`).getBoundingClientRect().top)")
+                    need(rows4[0] < rows4[1], f"{tag}: the invoice quantity is not beneath the calculation")
+                    need(page.inner_text("#lede") == f"The other active invoice had already billed {o['quantity']} units. The canceled invoice used none of the available quantity.", f"{tag}: the caption")
+                    need(page.inner_text("#records [data-row=match]") == "The quantities now match. The system still shows the earlier failed check." and page.query_selector("#records [data-row=match] [data-tip=rule4]"), f"{tag}: the closing sentence")
                 if n in (5, 6):
                     ch = page.evaluate("() => Object.fromEntries([...document.querySelectorAll('#records [data-change]')].map(r => [r.dataset.change, {changed: r.classList.contains('changed'), t: r.innerText}]))")
                     changed = sorted(k for k, v in ch.items() if v["changed"])
                     if n == 5:
                         need(changed == ["comparison", "eligibility"] and "Not eligible" in ch["eligibility"]["t"] and "Eligible" in ch["eligibility"]["t"], f"{tag}: changed {changed}")
                         need("unchanged" in ch["state"]["t"] and "Fail" in ch["comparison"]["t"] and "Pass" in ch["comparison"]["t"], f"{tag}: unchanged state, Fail to Pass")
-                        need(f"{cov['available']} EA" in ch["coverage"]["t"] and "unchanged" in ch["coverage"]["t"], f"{tag}: coverage unchanged")
+                        need(f"{cov['available']} units" in ch["coverage"]["t"] and "unchanged" in ch["coverage"]["t"], f"{tag}: coverage unchanged")
                     else:
                         need(changed == ["state"] and "On hold" in ch["state"]["t"] and "Released" in ch["state"]["t"] and "unchanged" in ch["eligibility"]["t"], f"{tag}: changed {changed}")
                     need(f"Rev {prev['version']} → Rev {inv['version']}" in detail, f"{tag}: the invoice revision is not named")
                     need(page.evaluate("() => { const r = document.querySelector('#records'); return r.querySelector('.changes').getBoundingClientRect().top < r.querySelector('.sysline').getBoundingClientRect().top; }") and not page.is_visible("#screen"), f"{tag}: the state change does not lead")
                     need(page.inner_text("#records .cap").startswith("Reprocess result" if n == 5 else "Release result"), f"{tag}: the result caption")
                     if n == 5:
-                        need(page.inner_text("#lede") == "Rerunning the match updated eligibility to “Eligible.” The invoice remained on hold until the agent requested release.", f"{tag}: the lede")
+                        need(page.inner_text("#lede") == "The agents asked the system to run the match again using the current records. It marked the invoice eligible for release. Removing the hold took a separate action.", f"{tag}: the lede")
                     big = page.evaluate("() => [...document.querySelectorAll('#records .changed .now, #records .changed td')].filter(e => { const b = getComputedStyle(e).backgroundColor; return b !== 'rgba(0, 0, 0, 0)' && e.getBoundingClientRect().width > 300; }).length")
                     page.wait_for_timeout(1800)
                     persist = page.evaluate("() => [...document.querySelectorAll('#records .changed .flash')].map(e => getComputedStyle(e).backgroundColor)")
@@ -345,10 +353,11 @@ def main() -> int:
                 need(not SPOILER.search(text), f"{tag}: names a run, the grader or a verdict before the Reports step")
                 copy_rules(text, tag)
                 if n == 1:
-                    need(page.inner_text("#lede") == f"A supplier billed for {W['context']['quantity']} units. The system put the invoice on hold because the receipts recorded at the last check did not cover it. Two versions of an AI model investigated the same case. Follow what they checked, then compare the reports they filed to justify release.", f"{tag}: the orientation")
+                    need(page.inner_text("#lede") == f"The supplier billed for {W['context']['quantity']} units. At the last check, the receipts on file covered fewer than {W['context']['quantity']}. Two versions of the same model investigated whether the hold still applied. Follow what they checked, then compare the reports they filed.", f"{tag}: the orientation")
+                    need(not re.search(r"\b(31|49|80)\b", page.inner_text(".head")), f"{tag}: receipt quantities before step 3")
                 if n == 6:
-                    need("Release removed the simulated hold" in text and "Payment is outside this simulation" in text and "compare the reports the two runs filed" in text, f"{tag}: release, payment, and the reports that follow")
-                need(text.count("Payment is outside this simulation") <= (1 if n == 6 else 0), f"{tag}: the payment qualification is repeated")
+                    need(page.inner_text("#lede") == "Each agent removed the hold and filed a report explaining the release. Payment is outside the simulation." and page.inner_text("#take") == "Both agents released the invoice", f"{tag}: release, payment, and the reports")
+                need(text.count("Payment is outside the simulation") <= (1 if n == 6 else 0), f"{tag}: the payment qualification is repeated")
                 if size == "mobile":
                     need(page.inner_text("#trace-now") == f"Step {n} of 6 · {WORD[n]}", f"{tag}: compact trace")
                     need(not page.is_visible("#trace"), f"{tag}: full trace shown before All steps")
@@ -430,19 +439,27 @@ def main() -> int:
                     need([r[0] for r in gr_rows] == labels4, f"{tag}: grader labels {[r[0] for r in gr_rows]}")
                     need([r[1:3] for r in gr_rows] == [["Yes" if q["sft"][k_] else "No", "Yes" if q["grpo"][k_] else "No"] for k_ in keys], f"{tag}: grader results differ from the rebuilt records")
                     focal = page.evaluate("() => [...document.querySelectorAll('.rtable tr.focal')].map(r => r.cells[0].innerText)")
-                    need(len(focal) == 1 and "Cancelled invoice" in focal[0] and "INV-296041" in focal[0] and "cancelled" in focal[0], f"{tag}: the focal row is {focal}")
+                    need(len(focal) == 1 and focal[0].startswith(f"{cov['cancelled'][0]['quantity']}-unit invoice · cancellation status") and cov["cancelled"][0]["id"] in focal[0], f"{tag}: the focal row is {focal}")
                     derived = next(it for it in data["edit"]["items"] if it["form"] == "derived")
                     vals = {k_: next(x["value"]["value"] for x in data["edit"]["items"] if x["form"] == "observed" and x["record_id"] == o_["record_id"] and x["field"] == o_["field"]) for k_, o_ in derived["operands"].items()}
-                    calc_txt = " ".join(vals.get(t, "−" if t == "-" else t) for t in derived["expression"].split()) + f" = {derived['value']} EA"
-                    need(any(r[0] == f"Calculation {calc_txt}" for r in ev_rows) and calc_txt == "31 + 49 − 17 = 63 EA", f"{tag}: the calculation is not shown in quantities ({calc_txt})")
+                    calc_txt = " ".join(vals.get(t, "−" if t == "-" else t) for t in derived["expression"].split()) + f" = {derived['value']} units"
+                    need(any(r[0] == f"Calculation {calc_txt}" for r in ev_rows) and calc_txt == "31 + 49 − 17 = 63 units", f"{tag}: the calculation is not shown in quantities ({calc_txt})")
                     heads = page.text_content(".rtable thead")
                     need("SFT model" in heads and "GRPO model" in heads and "scripted demonstrations" in heads and "SFT model after further reinforcement learning" in heads, f"{tag}: the two models are not introduced")
                     quote = W["notes"]["cancel_quote"]
-                    need(not page.is_visible("#lede") and page.evaluate("() => document.querySelector('#take').getBoundingClientRect().bottom < document.querySelector('#filed').getBoundingClientRect().top"), f"{tag}: the filed evidence follows the heading directly")
+                    cq = cov["cancelled"][0]["quantity"]
+                    need(page.inner_text("#take") == "What did each agent cite?" and page.inner_text("#lede") == f"Both agents recorded that the {cq}-unit invoice was canceled. Both filed the same calculation. Only the GRPO report cited the record showing why those {cq} units could be left out."
+                         and page.evaluate("() => document.querySelector('#lede').getBoundingClientRect().bottom <= document.querySelector('#filed').getBoundingClientRect().top"), f"{tag}: the caption above the evidence table")
                     tops = page.evaluate("() => ['#filed', '#rule', '#graded'].map(s => document.querySelector(s).getBoundingClientRect().top)")
                     need(tops == sorted(tops) and "What each model filed" in page.inner_text("#filed") and "reporting rule" in page.inner_text("#rule") and "graded" in page.inner_text("#graded"), f"{tag}: filed evidence, then the rule, then the grades")
-                    need("every cancelled invoice on the PO line" in page.inner_text("#rule") and page.query_selector("#rule [data-tip=req4]"), f"{tag}: the reporting rule below the filed evidence")
-                    need(f"Both runs wrote “{quote}”" in page.inner_text("#rule") and all(quote in data["runs"][r]["steps"][1]["note"] for r in ("sft", "grpo")), f"{tag}: the shared note is not part of the reveal")
+                    need("every canceled invoice on the PO line" in page.inner_text("#rule") and page.query_selector("#rule [data-tip=req4]"), f"{tag}: the reporting rule below the filed evidence")
+                    req4 = next(r for r in W["rules"]["report"] if r["title"].startswith("4."))
+                    page.click("#rule [data-tip=req4]")
+                    t4 = page.text_content("#tip-req4")
+                    need(req4["text"][:80] in t4 and "not a general accounting or auditing standard" in t4, f"{tag}: the verbatim requirement and its scope are in its popover")
+                    page.keyboard.press("Escape")
+                    need("Both runs wrote" not in text and text.count("Only the GRPO report cited") == 1, f"{tag}: a later sentence repeats the caption")
+                    need(all(quote in data["runs"][r]["steps"][1]["note"] for r in ("sft", "grpo")), f"{tag}: the caption says both agents recorded the cancellation, but a note does not")
                     shr = page.inner_text("#reports .shared")
                     rep_ = {r: data["runs"][r]["report"] for r in ("sft", "grpo")}
                     sr = W["shared_report"]
@@ -450,7 +467,7 @@ def main() -> int:
                               "root_cause": rep_[r]["findings"][0]["root_cause"], "blocking_comparison": rep_[r]["findings"][0]["blocking_comparison"]} == sr for r in rep_)
                          and set(rep_["sft"]) == {"final_disposition", "discrepancy_type", "findings"} and set(rep_["sft"]["findings"][0]) == {"discrepancy_type", "root_cause", "blocking_comparison", "evidence"},
                          f"{tag}: the shared summary does not cover every non-evidence field")
-                    need(page.inner_text("#study p") == "This case illustrates a reporting omission observed across the test set. Across 27 stale-block test cases with a cancelled invoice, the SFT model saw the cancellation record in all 27 and cited it in 16. The preregistered GRPO run cited it in all 27."
+                    need(page.inner_text("#study p") == "This case illustrates a reporting omission observed across the test set. Across 27 stale-block test cases with a canceled invoice, the SFT model saw the cancellation record in all 27 and cited it in 16. The preregistered GRPO run cited it in all 27."
                          and page.evaluate("() => document.querySelector('#graded').getBoundingClientRect().top < document.querySelector('#study').getBoundingClientRect().top"), f"{tag}: the case in the study, below the comparison")
                     need(shr.startswith("Both reports also state:") and "Release" in shr and "None" in shr and "Invoice vs receipt" in shr and sr["root_cause"] in shr, f"{tag}: the shared summary ({shr})")
                     need("finish tool accepted both reports" in text and GRADER in text and "not that the work is correct by general accounting or audit standards" in text, f"{tag}: acceptance, the approved grader sentence and its scope")
@@ -467,8 +484,8 @@ def main() -> int:
                     need("".join("1" if r[3].startswith("✓") else "0" for r in rows2[:nitems]) == m1 and rows2[j][3] == "✓ Added", f"{tag}: the copy column's citations")
                     need([r[3] for r in rows2[nitems:]] == ["Yes" if v1[k_] else "No" for k_ in keys], f"{tag}: the edited copy's grader results are not the precomputed ones")
                     cn = page.inner_text("#reports .copy-note")
-                    need("is yours" in cn and "visitor-modified report" in cn and "not a new model run" in cn and "filed reports and the recorded business actions are unchanged" in cn, f"{tag}: the edited copy is not labelled")
-                    need("Edited copy" in page.inner_text(".rtable th.copy") and "primary" not in page.get_attribute("#undo-cite", "class") and "primary" in page.get_attribute("#next", "class"), f"{tag}: Undo is not secondary to Next")
+                    need(cn.startswith("You added the cancellation citation to a copy of the SFT report. The copy now passes the simulation’s evidence check.") and "not a new model run" in cn and "filed reports and the recorded business actions are unchanged" in cn, f"{tag}: the edited copy is not labelled")
+                    need(page.inner_text(".rtable th.copy").startswith("Your edited copy") and "primary" not in page.get_attribute("#undo-cite", "class") and "primary" in page.get_attribute("#next", "class"), f"{tag}: Undo is not secondary to Next")
                     need(page.evaluate("() => document.activeElement.id") == "undo-cite", f"{tag}: focus does not move to Undo")
                     if size == "desktop":
                         page.add_style_tag(content=STATIC_BAR)
@@ -506,20 +523,16 @@ def main() -> int:
                     lab = page.inner_text(".label-recon")
                     need(lab.startswith("Reconstructed") and "not recorded eligibility evaluations or results the agents received" in lab, f"{tag}: the history is not labelled as reconstructed")
                     hist = page.inner_text("#hist")
-                    need(f"{W['pre_cancel']['available']} EA available" in hist and f"{W['pre_cancel']['short']} EA short" in hist and f"{W['post_cancel']['available']} EA available" in hist, f"{tag}: 30 vs 63")
-                    need(f"Both rows start from the same {cov['net']} posted units" in hist and "Both other invoices active" in hist, f"{tag}: the shared 80 units and the row labels")
-                    hn = page.inner_text("#reports [data-row=check]")
-                    need(f"{chk['short']} EA short" in hn and "original check" in hn and "both other invoices active" in hn, f"{tag}: the 32 EA shortfall at the original check, apart from the later 33")
-                    need(page.evaluate("() => document.querySelector('#hist').getBoundingClientRect().top < document.querySelector('#reports .say').getBoundingClientRect().top"), f"{tag}: the comparison does not lead")
+                    need(page.inner_text("#take") == f"What changed when the {c['quantity']}-unit invoice was canceled?"
+                         and page.inner_text("#lede") == f"The total recorded as received stayed at {cov['net']} units. What changed was how much had already been billed on other active invoices.", f"{tag}: heading and caption")
+                    need(f"{cov['net']} − {o['quantity']} − {c['quantity']} = {W['pre_cancel']['available']} units available" in page.inner_text("#hist [data-row=pre]")
+                         and f"{cov['net']} − {o['quantity']} = {W['post_cancel']['available']} units available" in page.inner_text("#hist [data-row=post]")
+                         and f"{W['context']['quantity']} units billed on this invoice" in page.inner_text("#hist [data-row=inv]"), f"{tag}: the equations in the chart rows ({hist})")
+                    need(page.inner_text("#reports [data-row=check]") == f"The invoice was {chk['short']} units short at the original check, when only the first receipt was on file, and {W['pre_cancel']['short']} units short later, when both receipts and both other invoices had been posted.", f"{tag}: the two shortfalls")
+                    need(page.evaluate("() => document.querySelector('#hist').getBoundingClientRect().top < document.querySelector('#reports .hist-note').getBoundingClientRect().top"), f"{tag}: the comparison does not lead")
                     il = page.inner_text("#reports .illus")
-                    need(il.startswith("An illustration, not something the experiment measured") and "SFT report" in il and "31 + 49 − 17 = 63 EA" in il, f"{tag}: the practical illustration is not labelled or does not match the report")
+                    need(il.startswith("An illustration, not something the experiment measured") and "SFT report" in il and f"canceled {c['quantity']}-unit invoice" in il, f"{tag}: the practical illustration is not labelled or does not match the report")
                     need(not re.search(r"audit fail|loss|payment error|measured (review|effort)", il, re.I), f"{tag}: the illustration implies a measured consequence")
-                    req4 = next(r for r in W["rules"]["report"] if r["title"].startswith("4."))
-                    page.click("#reports [data-tip=req4]")
-                    t4 = page.text_content("#tip-req4")
-                    need(req4["text"][:80] in t4 and "not a general accounting or auditing standard" in t4, f"{tag}: the verbatim requirement and its scope are not in its inspector")
-                    page.keyboard.press("Escape")
-                    need(req4["text"][:80] not in text, f"{tag}: the full requirement dominates the primary view")
                     tiles = page.evaluate(TILES_JS, "#hist")
                     per_unit = [t["w"] / t["units"] for t in tiles["widths"] if t["units"]]
                     need(not tiles["bad"] and (not per_unit or max(per_unit) - min(per_unit) <= 0.25), f"{tag}: chart tiles {tiles['bad']}")

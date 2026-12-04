@@ -34,8 +34,8 @@ const TIPS = {
   ea: "<p>EA means each: a count of individual units.</p>",
   elig: "<p>Eligibility is the invoice's most recent stored matching evaluation, with the time it was evaluated. It changes only when the invoice is reprocessed. The invoice state is separate: an eligible invoice stays on hold until it is released.</p>",
   rev: "<p>Rev is this record's own revision number. It goes up by one each time the record changes, and is distinct from the system's overall state version.</p>",
-  coverage: "<p>Available coverage: the posted receipt quantity available to support this invoice after accounting for other active invoices on the same PO line (workflow rule 2). Active here means not cancelled, under the simulated rule. Equal quantities pass.</p>",
-  notcounted: "<p>Under workflow rule 2, cancelled invoices do not count against the receipts. This invoice was cancelled at D0 15:40, before the investigation; the agent did not cause it.</p>",
+  coverage: "<p>Available coverage: the posted receipt quantity available to support this invoice after accounting for other active invoices on the same PO line (workflow rule 2). Active here means not canceled, under the simulated rule. Equal quantities pass.</p>",
+  notcounted: "<p>Under workflow rule 2, canceled invoices do not count against the receipts. This invoice was canceled at D0 15:40, before the investigation; the agent did not cause it.</p>",
   workedout: `<p>Reconstructed from the posting times the agent received, not a figure the system or the agent produced: at ${nb(CHK.at)} only ${CHK.on_file.join(", ")} had been posted, and no other invoice. The build confirms it with the engine's own view of the records at that time. The stored check itself failed; that result is in the comparison record.</p>`,
   calc: "<p>The coverage calculator is a tool. It reads the records and changes nothing, and its result is not on any screen: the system's page stayed on Receipt history.</p>",
   rule4: `<p><b>Workflow rule ${esc(rule(W.rules.workflow, 4).title)}</b> ${esc(rule(W.rules.workflow, 4).text)}</p>`,
@@ -102,25 +102,20 @@ function ev(n) {
 const versionChanged = (e) => e.invoice.version !== e.before.version;
 
 const TAKE = {
-  1: "Why is this invoice on a matching hold?", 2: "Other invoices on the PO line", 3: "Goods receipt history",
-  4: "Coverage reconciliation", 5: "Eligible, but still on hold", 6: "Invoice released",
-  r1: "Same decision. Different evidence.", r2: "Why the cancellation matters",
+  1: "Why was this invoice put on hold?", 2: "Which other invoices count against the receipts?", 3: "How many units were recorded as received?",
+  4: `How many of those ${COV.net} units were available for this invoice?`, 5: "The new check passes. The invoice is still on hold.", 6: "Both agents released the invoice",
+  r1: "What did each agent cite?", r2: `What changed when the ${COV.cancelled[0].quantity}-unit invoice was canceled?`,
 };
+const unitAdj = (q) => `<span class="nw">${q}-unit</span>`;   // "63-unit", never broken across lines
 const LEDE = {
-  1: () => `A supplier billed for ${CTX.quantity} units. The system put the invoice on hold because the receipts recorded at the last check did not cover it. Two versions of an AI model investigated the same case. Follow what they checked, then compare the reports they filed to justify release.`,
-  2: () => "The system lists every invoice on the same purchase order line, including the invoice under review.",
-  3: () => {
-    const [a, b] = COV.receipts;
-    return `When the ${CTX.quantity}-unit invoice was first checked, only ${a.quantity} units had been recorded as received. A later receipt added ${b.quantity}, bringing total posted receipts on this purchase-order line to ${COV.net}.`;
-  },
-  4: () => {
-    const o = COV.other_active, c = COV.cancelled[0];
-    return `Of those ${COV.net} units, ${o.reduce((t, x) => t + x.quantity, 0)} were already billed on another active invoice. That leaves ${COV.available} available for this invoice. The cancelled ${c.quantity}-unit invoice contributes no deduction. Coverage is sufficient on the current records, but the invoice's stored eligibility still reflects the original check and ${tip("rule4", "must be refreshed before release")}.`;
-  },
-  5: () => "Rerunning the match updated eligibility to “Eligible.” The invoice remained on hold until the agent requested release.",
-  6: () => "Release removed the simulated hold. Payment is outside this simulation. Next, compare the reports the two runs filed to justify the release.",
-  r1: () => "",
-  r2: () => "",
+  1: () => `The supplier billed for ${CTX.quantity} units. At the last check, the receipts on file covered fewer than ${CTX.quantity}. Two versions of the same model investigated whether the hold still applied. Follow what they checked, then compare the reports they filed.`,
+  2: () => `Three invoices refer to this purchase-order line. The agents are reviewing the ${unitAdj(CTX.quantity)} invoice. One other invoice is still active. The third was canceled.`,
+  3: () => "At the original check, only the first receipt was on file. A second receipt was posted before the agents began their investigation.",
+  4: () => `The other active invoice had already billed ${COV.other_active[0].quantity} units. The canceled invoice used none of the available quantity.`,
+  5: () => "The agents asked the system to run the match again using the current records. It marked the invoice eligible for release. Removing the hold took a separate action.",
+  6: () => "Each agent removed the hold and filed a report explaining the release. Payment is outside the simulation.",
+  r1: () => `Both agents recorded that the ${unitAdj(COV.cancelled[0].quantity)} invoice was canceled. Both filed the same calculation. Only the GRPO report cited the record showing why those ${COV.cancelled[0].quantity} units could be left out.`,
+  r2: () => `The total recorded as received stayed at ${COV.net} units. What changed was how much had already been billed on other active invoices.`,
 };
 const tipNote = (n, label) => `<button type="button" class="lnk inline" data-open="notes" data-note="${n}">${label}</button>`;
 
@@ -191,7 +186,7 @@ function renderDoc() {
       <dl class="doc-fields"><div><dt>Quantity</dt><dd>${CTX.quantity} ${tip("ea", esc(CTX.unit))}</dd></div><div><dt>Unit price</dt><dd>${money(CTX.unit_price)}</dd></div><div><dt>Amount</dt><dd>${money(CTX.amount)}</dd></div></dl></div>
     <div class="doc-col"><dl class="doc-fields"><div><dt>Purchase order</dt><dd>${esc(CTX.po)}</dd></div><div><dt>PO line</dt><dd>${esc(CTX.po_line)}</dd></div></dl></div>
     ${states}`
-    : `<p class="doc-id"><b>${esc(CTX.invoice)}</b><span class="sep">·</span>${esc(CTX.supplier)}<span class="sep">·</span><b>${CTX.quantity} ${esc(CTX.unit)}</b><span class="sep">·</span>${money(CTX.amount)}<span class="sep">·</span><span class="nw"><span class="doc-kind">PO line</span> ${esc(CTX.po_line)}</span></p>${states}`;
+    : `<p class="doc-id"><b>${esc(CTX.invoice)}</b><span class="sep">·</span>${esc(CTX.supplier)}<span class="sep">·</span><b class="nw">${CTX.quantity} ${esc(CTX.unit)}</b><span class="sep">·</span><span class="nw">${money(CTX.amount)}</span><span class="sep">·</span><span class="nw"><span class="doc-kind">PO line</span> ${esc(CTX.po_line)}</span></p>${states}`;
 }
 
 /* ---------- The agent's activity: action with its times, the recorded note, and (at the end) what comes next ---------- */
@@ -325,49 +320,53 @@ function tile(cls, rid, units, left, label, sub = "") {
 }
 const crow = (key, label, track, num, cls = "", leg = "") => `
   <div class="row${cls}" data-row="${key}"><div class="lbl">${label}</div><div class="track">${track}</div><div class="num">${num}</div>${leg}</div>`;
-const legend = (rs, what) => `<ul class="legend">${rs.map((r) => `<li data-rid="${r.id}">${esc(r.id)} · ${r.quantity} EA${what ? ` · ${what(r)}` : ""}</li>`).join("")}</ul>`;
+const legend = (rs, what) => `<ul class="legend">${rs.map((r) => `<li data-rid="${r.id}">${esc(r.id)} · ${r.quantity} units${what ? ` · ${what(r)}` : ""}</li>`).join("")}</ul>`;
 const chip = (result) => `<span class="result ${result === "Pass" ? "ok" : "bad"}">${result}</span>`;
 
 function coverageChart() {
   scaleMax = COV.scale_max;
   let acc = 0, end = COV.net;
+  const o = COV.other_active[0];
   const rec = COV.receipts.map((r) => { const t = tile("q", r.id, r.quantity, acc, `${esc(r.id)} · ${r.quantity}`); acc += r.quantity; return t; }).join("");
-  const others = COV.other_active.map((o) => { end -= o.quantity; return tile("q minus", o.id, o.quantity, end, `${esc(o.id)} · ${o.quantity}`); }).join("");
-  const c = COV.cancelled[0];
+  const others = COV.other_active.map((x) => { end -= x.quantity; return tile("q minus", x.id, x.quantity, end, `${esc(x.id)} · ${x.quantity}`); }).join("");
   return `<div class="chart" id="coverage-chart">
     <p class="cap">From the ${tip("calc", "calculator's result")} at ${ts(TURNS[COV.turn - 1].clock)} and the records received at steps 2 and 3 · <button type="button" class="lnk" data-open="ui">System screen, unchanged</button></p>
     <div class="rows">
-      ${crow("receipts", "Posted receipts", rec, COV.net, "", legend(COV.receipts))}
-      ${crow("others", "Less other active invoice", others, `${MINUS} ${COV.net - COV.available}`, "", legend(COV.other_active))}
-      ${crow("coverage", tip("coverage", "Available coverage"), tile("cov", "coverage", COV.available, 0, `${COV.available} EA available`), COV.available, " key")}
-      ${crow("invoice", "Invoiced quantity", tile("inv", CTX.invoice, CTX.quantity, 0, `${esc(CTX.invoice)} · ${CTX.quantity} EA invoiced`), CTX.quantity, " key")}
+      ${crow("receipts", "Recorded as received", rec, COV.net, "", legend(COV.receipts))}
+      ${crow("others", "Billed on the other active invoice", others, `${MINUS} ${o.quantity}`, "", legend(COV.other_active))}
+      ${crow("coverage", tip("coverage", "Available for this invoice"), tile("cov", "coverage", COV.available, 0, `${COV.net} received ${MINUS} ${o.quantity} billed elsewhere = ${COV.available} available`), "", " key")}
+      ${crow("invoice", "Billed on this invoice", tile("inv", CTX.invoice, CTX.quantity, 0, `${CTX.quantity} units billed on this invoice`), "", " key")}
     </div>
-    <ul class="asides">
-      <li data-row="cancelled" data-rid="${esc(c.id)}">Not deducted: cancelled invoice ${esc(c.id)}, ${c.quantity} EA (${tip("notcounted", "excluded")})</li>
-      <li data-row="check">At the original check, ${ts(CHK.at)}: ${CHK.available} EA available, ${CHK.short} EA short <span class="soft">${tip("workedout", "Reconstructed")} from recorded posting times</span></li>
-    </ul>
+    <p class="say" data-row="match">The quantities now match. The system still shows the ${tip("rule4", "earlier failed check")}.</p>
   </div>`;
 }
 
 const STATE_WORD = { posted_blocked: "on hold", posted_released: "released", cancelled: "cancelled" };
+/* The arithmetic of steps 2 and 3, beside the caption on desktop and directly under it on a phone: each label with its
+   equation, once. Every figure comes from the data file. */
+function renderCalc(n) {
+  const C = $("#calc"), o = COV.other_active[0], c = COV.cancelled[0], [r1, r2] = COV.receipts;
+  const row = (rid, label, sub, value) => `<li data-rid="${esc(rid)}"><span class="cl">${label}${sub ? ` <span class="rid">${sub}</span>` : ""}</span><span class="cv">${value}</span></li>`;
+  const html = {
+    2: () => [row(CTX.invoice, "Invoice under review", esc(CTX.invoice), `<b>${CTX.quantity} units</b> under review`),
+              row(o.id, "Other active invoice", esc(o.id), `<b>${o.quantity} units</b> billed`),
+              row(c.id, `${unitAdj(c.quantity)} invoice`, esc(c.id), `${tip("notcounted", "canceled")} · <b>0 units</b> deducted`)],
+    3: () => [row("check", "At the original check", `${ts(CHK.at)} · ${tip("workedout", "Reconstructed")} from recorded posting times`, `${CTX.quantity} billed ${MINUS} ${r1.quantity} recorded as received = <b>${CHK.short} units short</b>`),
+              row("total", "At the start of the investigation", "", `${r1.quantity} on the first receipt + ${r2.quantity} on the second = <b>${COV.net} units recorded as received</b>`)],
+  }[n];
+  C.hidden = !html;
+  $("#head").classList.toggle("with-calc", !!html);
+  C.innerHTML = html ? `<ul class="interp eq">${html().join("")}</ul>` : "";
+}
 function renderDetail(e) {
   const n = e.n, R = $("#records");
   R.className = "detail";
   $("#main").classList.toggle("change-first", n === 5 || n === 6);
+  renderCalc(n);
   if (n === 1) { R.innerHTML = ""; R.hidden = true; return; }
   R.hidden = false;
-  if (n === 2) {
-    const rows = [[{ id: CTX.invoice }, "Invoice under review", `${CTX.quantity} EA`, "the invoice being investigated"],
-      ...COV.other_active.map((o) => [o, "Other active invoice", `${o.quantity} EA`, `deducted from receipt ${tip("coverage", "coverage")}`]),
-      ...COV.cancelled.map((c) => [c, "Cancelled invoice", `${c.quantity} EA`, tip("notcounted", "excluded")])];
-    R.innerHTML = `<ul class="interp">${rows.map(([r, what, q, effect]) => `<li data-rid="${r.id}"><span>${what}<span class="rid">${esc(r.id)}</span></span><span><b>${q}</b> ${effect}</span></li>`).join("")}</ul>`;
-    return;
-  }
-  if (n === 3) {
-    R.innerHTML = `<ul class="interp">
-      <li data-rid="check"><span>At the original check, ${ts(CHK.at)}<span class="rid">${tip("workedout", "Reconstructed")} from recorded posting times</span></span><span><b>${CHK.available} EA available, ${CHK.short} EA short</b></span></li>
-      <li><span>At the start of the agent's investigation<span class="rid">Posted in total; other active invoices are deducted next</span></span><span><b>${COV.receipts.map((r) => r.quantity).join(" + ")} = ${COV.net} EA posted</b></span></li>
-    </ul>`;
+  if (n === 2 || n === 3) {
+    R.innerHTML = ""; R.hidden = true;
     return;
   }
   if (n === 4) {
@@ -386,7 +385,7 @@ function renderDetail(e) {
   if (p.state !== v.state) rows.push(changeRow("state", "Invoice state", stChip("hold", L.state[p.state]), stChip("ok", L.state[v.state])));
   if (p.state === v.state) rows.push(sameRow("state", "Invoice state", stChip("hold", L.state[v.state])));
   if (p.eligibility === v.eligibility) rows.push(sameRow("eligibility", "Eligibility", stChip("ok", L.eligibility[v.eligibility])));
-  if (n === cmp.now.turn) rows.push(sameRow("coverage", "Available coverage", `<b>${COV.available} EA</b>`));
+  if (n === cmp.now.turn) rows.push(sameRow("coverage", "Available coverage", `<b>${COV.available} units</b>`));
   const res = received(n).result[0];
   R.innerHTML = `<p class="cap">${e.did.control.name.split(" ")[0]} result · invoice ${tip("rev", `Rev ${p.version} → Rev ${v.version}`)}</p>
     <table class="changes"><tbody>${rows.join("")}</tbody></table>
@@ -429,12 +428,13 @@ function recordName(id) {
   return x.type;
 }
 function evLabel(id) {
-  if (COV.cancelled.some((c) => c.id === id)) return "Cancelled invoice";
+  if (COV.cancelled.some((c) => c.id === id)) return `${COV.cancelled.find((c) => c.id === id).quantity}-unit invoice`;
   if (COV.other_active.some((c) => c.id === id)) return "Other active invoice";
   return recordName(id);
 }
 function itemLabel(it) {
-  if (it.form === "derived") return `Calculation <b>${derivedText(it)} EA</b>`;
+  if (it.form === "derived") return `Calculation <b>${derivedText(it)} units</b>`;
+  if (COV.cancelled.some((c) => c.id === it.record_id) && it.field === "state") return `${esc(evLabel(it.record_id))} · cancellation status <span class="rid in">${esc(it.record_id)}</span>`;
   return `${esc(evLabel(it.record_id))}, ${esc(it.field)} <b>${esc(qtyText(it.value))}</b> <span class="rid in">${esc(it.record_id)}</span>`;
 }
 /* A derived item's expression with each operand's cited quantity in place of its symbol (31 + 49 − 17 = 63). The
@@ -467,7 +467,8 @@ function renderReports() {
     const span = 3 + (copyCol ? 1 : 0);
     const cited = (b) => b ? "✓ Cited" : `<span class="absent">Not cited</span>`;
     const row_ = (label, cells, cls = "", copy = null) => `<tr class="${cls}"><th scope="row">${label}</th>${cells.map((c) => `<td>${c}</td>`).join("")}${copy === null ? "" : `<td class="copy">${copy}</td>`}</tr>`;
-    const copyHead = (undo) => copyCol ? `<th class="copy"><span class="mh">${tip("edited", "Edited copy")}</span><span class="soft">Yours: the SFT report${added && editMask.split("").filter((c, k) => c !== mask0[k]).length === 1 ? " with the citation added" : ", edited"}</span>${undo ? `<button type="button" class="small" id="undo-cite">Undo</button>` : ""}</th>` : "";
+    const onlyAdded = added && editMask.split("").filter((c, k) => c !== mask0[k]).length === 1;
+    const copyHead = (undo) => copyCol ? `<th class="copy"><span class="mh">${tip("edited", "Your edited copy")}</span>${undo ? `<button type="button" class="small" id="undo-cite">Undo</button>` : ""}</th>` : "";
     const head = `<tr><th></th><th>${modelHead("sft")}</th><th>${modelHead("grpo")}</th>${copyHead(true)}</tr>`;
     const items = ITEMS.map((it, j) => {
       const focal = j === missingIndex;
@@ -486,37 +487,37 @@ function renderReports() {
         <tr class="sub"><th colspan="${span}">Evidence cited</th></tr>${items}
       </tbody></table>
       <p class="shared">Both reports also state: decision <b>${S.final_disposition === "release" ? "Release" : esc(S.final_disposition)}</b>, ${tip("req7", "discrepancy type")} <b>${S.discrepancy_type === "none" ? "None" : esc(S.discrepancy_type)}</b> (report and finding), blocking comparison <b>${esc(W.comparisons.then.find((c) => c.comparison === S.blocking_comparison)?.label || S.blocking_comparison)}</b>, root cause <b>“${esc(S.root_cause)}”</b> These are all the report's fields besides its evidence. <button type="button" class="lnk" data-open="finish">Exact finish calls</button></p>
-      ${copyCol ? `<p class="cap copy-note" aria-live="polite">The edited copy is yours: a visitor-modified report graded by the paper's grader, not a new model run. The filed reports and the recorded business actions are unchanged.</p>` : ""}
+      ${copyCol ? `<p class="copy-note" aria-live="polite">${onlyAdded && vCopy.valid_evidence_report
+        ? "You added the cancellation citation to a copy of the SFT report. The copy now passes the simulation’s evidence check."
+        : `You edited a copy of the SFT report. The copy ${vCopy.valid_evidence_report ? "passes" : "does not pass"} the simulation’s evidence check.`} <span class="soft">It is not a new model run; the filed reports and the recorded business actions are unchanged.</span></p>` : ""}
       </section>
       <section class="part" id="rule" aria-labelledby="rule-h"><h2 class="sec" id="rule-h">The simulation's reporting rule</h2>
-      <p>For a release, the report must cite the quantity of the invoice line, of every receipt on the PO line and of every other active invoice, and the state of every cancelled invoice on the PO line. If the receipts did not cover the invoice at the start, it must also cite the warehouse's answered confirmation. <span class="soft">Requirement 4 of the instructions both agents received; this simulation's rule, not a general accounting or auditing standard. ${tip("req4", "Full text")}</span></p>
-      <p>Both runs wrote “${esc(W.notes.cancel_quote)}” in their ${tipNote(2, "step 2 note")}, and both released the invoice. Only the GRPO report cites the cancelled invoice's state.</p>
+      <p>For a release, the report must cite the quantity of the invoice line, of every receipt on the PO line and of every other active invoice, and the state of every canceled invoice on the PO line. If the receipts did not cover the invoice at the start, it must also cite the warehouse's answered confirmation. <span class="soft">Requirement 4 of the instructions both agents received; this simulation's rule, not a general accounting or auditing standard. ${tip("req4", "Full text")}</span></p>
       </section>
       <section class="part" id="graded" aria-labelledby="graded-h"><h2 class="sec" id="graded-h">How the simulation graded the filed reports</h2>
       <table class="rtable grades${copyCol ? " with-copy" : ""}" style="--cols:${copyCol ? 3 : 2}"><thead>${gradeHead}</thead><tbody>${grades}</tbody></table>
       <p class="cap">The finish tool accepted both reports when they were filed. ${GRADER_SENTENCE} Complete-task success means these defined requirements of the simulated task were met, not that the work is correct by general accounting or audit standards. <button type="button" class="lnk" data-open="editor">Edit any citation</button></p>
       </section>
       <section class="part" id="study" aria-labelledby="study-h"><h2 class="sec" id="study-h">This case in the study</h2>
-      <p>This case illustrates a reporting omission observed across the test set. Across 27 stale-block test cases with a cancelled invoice, the SFT model saw the cancellation record in all 27 and cited it in 16. The preregistered GRPO run cited it in all 27.</p>
+      <p>This case illustrates a reporting omission observed across the test set. Across 27 stale-block test cases with a canceled invoice, the SFT model saw the cancellation record in all 27 and cited it in 16. The preregistered GRPO run cited it in all 27.</p>
       </section></section>`;
     return;
   }
   // r2: the cancellation, and what an omitted citation leaves a reviewer to do
   const pre = W.pre_cancel, post = W.post_cancel, c = COV.cancelled[0];
   scaleMax = COV.scale_max;
-  const calc = derivedText(ITEMS.find((it) => it.form === "derived"));
+  const o = COV.other_active[0];
   R.innerHTML = `<section class="panel">
-    <div class="chart" id="hist"><p class="cap">Both rows start from the same ${COV.net} posted units (${COV.receipts.map((r) => r.quantity).join(" + ")}).</p><div class="rows">
-      ${crow("pre", `Both other invoices active<span class="soft">${ts(pre.at)} to ${ts(post.at)}, before the cancellation</span>`, tile("then", "", pre.available, 0, `${pre.available} EA available`, `80 ${MINUS} 17 ${MINUS} ${c.quantity} (${esc(c.id)})`) + `<div class="tile short" data-units="${pre.short}" style="left:${pct(pre.available)};width:${pct(pre.short)}"><span class="tl"><span class="id">${pre.short} EA short</span></span></div>`, pre.available)}
-      ${crow("post", `After cancellation<span class="soft">from ${ts(post.at)}</span>`, tile("cov", "", post.available, 0, `${post.available} EA available`, `80 ${MINUS} 17`), post.available, " key")}
-      ${crow("inv", "Invoiced quantity", tile("inv", "", CTX.quantity, 0, `${esc(CTX.invoice)} · ${CTX.quantity} EA invoiced`), CTX.quantity, " key")}
+    <div class="chart" id="hist"><div class="rows">
+      ${crow("pre", `Before cancellation<span class="soft">${ts(pre.at)} to ${ts(post.at)}</span>`, tile("then", "", pre.available, 0, `${COV.net} ${MINUS} ${o.quantity} ${MINUS} ${c.quantity} = ${pre.available} units available`) + `<div class="tile short" data-units="${pre.short}" style="left:${pct(pre.available)};width:${pct(pre.short)}"><span class="tl"><span class="id">short</span></span></div>`, "")}
+      ${crow("post", `After cancellation<span class="soft">from ${ts(post.at)}</span>`, tile("cov", "", post.available, 0, `${COV.net} ${MINUS} ${o.quantity} = ${post.available} units available`), "", " key")}
+      ${crow("inv", "Billed on this invoice", tile("inv", "", CTX.quantity, 0, `${CTX.quantity} units billed on this invoice`), "", " key")}
     </div>
     <p class="cap label-recon">${tip("recon", "Reconstructed")} from historical records using the engine's rule, not recorded eligibility evaluations or results the agents received · <button type="button" class="lnk" data-open="history">Full history</button></p></div>
-    <p class="hist-note" data-row="check">The hold came from an earlier shortfall: at the original check, ${ts(CHK.at)}, only ${CHK.available} of the ${CTX.quantity} units had been posted, so the invoice was <b>${CHK.short} EA short</b>. The ${pre.short} EA shortfall above came later, with all ${COV.net} units posted and both other invoices active.</p>
-    <p class="say">Without the cancellation, the PO line would have been ${pre.short} EA short of this invoice.</p>
+    <p class="hist-note" data-row="check">The invoice was ${CHK.short} units short at the original check, when only the first receipt was on file, and ${pre.short} units short later, when both receipts and both other invoices had been posted.</p>
     <aside class="illus"><p class="lab">An illustration, not something the experiment measured</p>
-      <p>A finance reviewer reading the SFT report sees receipts of ${COV.receipts.map((r) => r.quantity).join(" and ")} EA, ${COV.other_active[0].quantity} EA on another invoice, and ${calc} EA covering this one. Nothing in it accounts for the cancelled ${c.quantity} EA invoice, so to see why it was left out the reviewer would have to return to the records.</p></aside>
-    <p>This simulation's reporting contract requires a release report to cite the state of every cancelled invoice on the PO line (${tip("req4", "requirement 4")}). The system holds the cancellation (${esc(c.id)}, Rev ${c.version}) whichever report cites it.</p>
+      <p>A finance reviewer reading the SFT report sees its receipts, the other active invoice and its calculation, but nothing that accounts for the canceled ${unitAdj(c.quantity)} invoice. To see why it was left out, the reviewer would have to return to the records.</p></aside>
+    <p>The system holds the cancellation (${esc(c.id)}, Rev ${c.version}) whichever report cites it.</p>
     <p class="links"><button type="button" class="lnk" data-go="4">Revisit the coverage reconciliation</button></p></section>`;
   requestAnimationFrame(() => fitTiles("#reports"));
 }
@@ -537,7 +538,7 @@ function render() {
     renderAgent(e);
     renderDetail(e);
     renderFront(e);
-  } else { $("#screen").innerHTML = ""; renderReports(); }
+  } else { $("#screen").innerHTML = ""; $("#calc").hidden = true; $("#calc").innerHTML = ""; $("#head").classList.remove("with-calc"); renderReports(); }
   renderNav();
   renderMore();
   history.replaceState(null, "", isTurn(step) ? `#turn-${step}` : `#reports-${REPORTS.indexOf(step) + 1}`);
@@ -620,15 +621,15 @@ function hypo() {
 }
 const DETAIL = {
   1: () => `<p>The Invoice screen is the first response the agent received, at ${nb(TURNS[0].clock)}. It shows the invoice, its one line and five stored comparison results, all evaluated at ${nb(CHK.at)}. Four passed. Invoice vs receipt, a blocking comparison, failed, so the invoice is not eligible and is on hold. The invoice and its line, as the system shows them, are under Full screen.</p><p>${ITEM_NOTE}</p><p>${ACTIVE_POLICY}</p>`,
-  2: () => `<p>Invoices on PO line lists every invoice on this invoice's PO line, this one included. ${COV.other_active.map((o) => `${o.id} (${o.quantity} EA) is active, so it counts against the receipts.`).join(" ")} ${COV.cancelled.map((c) => `${c.id} (${c.quantity} EA) was cancelled at ${nb(c.cancelled_at)}, before the start of the agent's investigation, so under workflow rule 2 it does not count.`).join(" ")} Active here means not cancelled, under the simulated rule; it says nothing about payment.</p>
+  2: () => `<p>Invoices on PO line lists every invoice on this invoice's PO line, this one included. ${COV.other_active.map((o) => `${o.id} (${o.quantity} units) is active, so it counts against the receipts.`).join(" ")} ${COV.cancelled.map((c) => `${c.id} (${c.quantity} units) was canceled at ${nb(c.cancelled_at)}, before the start of the agent's investigation, so under workflow rule 2 it does not count.`).join(" ")} Active here means not canceled, under the simulated rule; it says nothing about payment.</p>
       <p>The screen does not show the PO line's ID. The build confirms with the engine that both other invoices are on ${CTX.po_line}.</p>`,
-  3: () => `<p>Receipt history lists the receipts posted on the PO line: ${COV.receipts.map((r) => `${r.id}, ${r.quantity} EA, posted ${nb(r.posted_at)}`).join("; ")}. Only ${CHK.on_file.join(", ")} had been posted when the original check ran at ${nb(CHK.at)}, and neither other invoice had been posted yet. So at that time ${CHK.available} EA were available against ${CTX.quantity} invoiced: ${CHK.short} short. The stored check was correct for the records at that time.</p>
-      <p>That figure is reconstructed from the posting times the agent received. The build confirms it with the engine's own view of the records at that time and the engine's own coverage rule. Posting is when a receipt was recorded, not necessarily when the goods arrived. The 80 EA posted in total is not yet available coverage: the other active invoice still has to be deducted.</p>`,
-  4: () => `<p>Available coverage is the posted receipts on the PO line minus every other active invoice on it; cancelled invoices do not count. ${COV.receipts.map((r) => r.quantity).join(" + ")} ${MINUS} ${COV.other_active.map((o) => o.quantity).join(` ${MINUS} `)} = ${COV.available} EA available, and the invoice is for ${CTX.quantity} EA.</p>
-      <p>The available coverage, the invoice quantity and the excluded cancelled invoice come from the calculator's result; the receipt and invoice identities from the screens received at steps 2 and 3; the original-check figures are reconstructed. The invoice's stored eligibility has not been re-evaluated since ${nb(CHK.at)}. The calculator is a tool, not a screen: running it changed only the business time on the page.</p>
+  3: () => `<p>Receipt history lists the receipts posted on the PO line: ${COV.receipts.map((r) => `${r.id}, ${r.quantity} units, posted ${nb(r.posted_at)}`).join("; ")}. Only ${CHK.on_file.join(", ")} had been posted when the original check ran at ${nb(CHK.at)}, and neither other invoice had been posted yet. So at that time ${CHK.available} units were available against ${CTX.quantity} invoiced: ${CHK.short} short. The stored check was correct for the records at that time.</p>
+      <p>That figure is reconstructed from the posting times the agent received. The build confirms it with the engine's own view of the records at that time and the engine's own coverage rule. Posting is when a receipt was recorded, not necessarily when the goods arrived. The 80 units posted in total is not yet available coverage: the other active invoice still has to be deducted.</p>`,
+  4: () => `<p>Available coverage is the posted receipts on the PO line minus every other active invoice on it; canceled invoices do not count. ${COV.receipts.map((r) => r.quantity).join(" + ")} ${MINUS} ${COV.other_active.map((o) => o.quantity).join(` ${MINUS} `)} = ${COV.available} units available, and the invoice is for ${CTX.quantity} EA.</p>
+      <p>The available coverage, the invoice quantity and the excluded canceled invoice come from the calculator's result; the receipt and invoice identities from the screens received at steps 2 and 3; the original-check figures are reconstructed. The invoice's stored eligibility has not been re-evaluated since ${nb(CHK.at)}. The calculator is a tool, not a screen: running it changed only the business time on the page.</p>
       <p><b>${esc(X.rule4.title)}.</b> ${esc(X.rule4.text)}</p>${hypo()}`,
   5: () => `<p>The agent clicked Reprocess invoice; the system re-evaluated the invoice's stored checks on the current records and stored a new version of the invoice (Rev ${VERS[1].version}) and of each comparison result. Eligibility changed from not eligible to eligible. The invoice state did not change: the invoice is still on hold. Release is a separate action.</p>
-      <p>No receipt or invoice on the PO line changed during the run, so the recheck used the same records the calculator read at step 4. Coverage was already 63 EA. The Case actions panel the agent clicked is under Full screen.</p>`,
+      <p>No receipt or invoice on the PO line changed during the run, so the recheck used the same records the calculator read at step 4. Coverage was already 63 units. The Case actions panel the agent clicked is under Full screen.</p>`,
   6: () => `<p>The agent clicked Release invoice. The system changed the invoice state from on hold to released and stored Rev ${VERS[2].version}. Eligibility did not change. The system accepted the release because the latest reprocess had found the invoice eligible and no record had changed since (workflow rule 4). The system has no payment action and no paid state.</p>${hypo()}`,
 };
 function callDetails(n) {

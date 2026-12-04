@@ -28,7 +28,7 @@
 html { background: var(--bg); -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(var(--bar-h) + 24px + env(safe-area-inset-bottom)); }
 body { margin: 0; background: var(--bg); color: var(--ink); font: var(--f-body); font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased; padding-bottom: calc(var(--bar-h) + 12px + env(safe-area-inset-bottom)); }
-.ts { white-space: nowrap; }
+.ts, .nw { white-space: nowrap; }
 p, h1, h2, h3, blockquote, figure, dl, dd { margin: 0; text-wrap: pretty; }
 h1 { text-wrap: balance; }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -85,10 +85,10 @@ button:disabled { cursor: default; opacity: 0.4; }
 .doc.full { display: grid; grid-template-columns: 1fr 1.4fr 1fr; align-items: start; gap: var(--s2) var(--s5); padding: var(--s1) 0 var(--s3); }
 .doc.full .doc-states { grid-column: 1 / -1; }
 .doc-id { flex: 1 1 460px; }
-.doc-id .nw { white-space: nowrap; }
+.doc-id .nw { white-space: nowrap; display: inline-block; }
 @media (min-width: 861px) { .doc-id { white-space: nowrap; flex: 0 1 auto; margin-right: auto; } }
 .doc-states { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
-.sf { display: inline-flex; align-items: center; gap: var(--s2); }
+.sf { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); }
 .sl { font: var(--f-cap); color: var(--muted); }
 .doc-col { display: grid; gap: 2px; align-content: start; }
 .doc-col + .doc-col { padding-left: var(--s5); border-left: 1px solid var(--line); }
@@ -102,7 +102,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 .doc-line .doc-kind { margin-right: 4px; }
 .sep { color: var(--line-2); margin: 0 var(--s2); }
 .doc-status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
-.st { display: inline-flex; align-items: center; min-height: 26px; padding: 1px 10px; border-radius: 999px; font-weight: 600; font-size: 0.875rem; }
+.st { display: inline-flex; align-items: center; min-height: 26px; padding: 1px 10px; border-radius: 999px; font-weight: 600; font-size: 0.875rem; white-space: nowrap; }
 .st.hold { background: var(--hold-soft); color: var(--hold); }
 .st.ok { background: var(--ok-soft); color: var(--ok); }
 .st.bad { background: var(--bad-soft); color: var(--bad); }
@@ -113,6 +113,15 @@ button:disabled { cursor: default; opacity: 0.4; }
 
 /* Heading and its one sentence */
 .head { display: grid; gap: var(--s1); }
+.head-text { display: grid; gap: var(--s1); align-content: start; }
+/* The step's arithmetic beside its explanation: each label directly above its equation */
+.head.with-calc { grid-template-columns: minmax(0, 1fr) minmax(0, 32rem); column-gap: var(--s6); align-items: start; }
+.arith .interp.eq { max-width: none; }
+.arith .interp.eq li { grid-template-columns: 1fr; gap: 2px; padding: var(--s2) 0; }
+.arith .interp.eq .cl { font: var(--f-cap); color: var(--muted); }
+.arith .interp.eq .cl .rid { display: inline; margin-left: 6px; }
+.arith .interp.eq .cv { font-size: 1.0625rem; }
+.arith .interp.eq .cv b { font-weight: 600; }
 .take { font: var(--f-h1); }
 .lede { max-width: 100ch; color: var(--ink); }
 
@@ -350,6 +359,7 @@ code { font: 0.8125rem/1.4 var(--mono); }
   .doc.full .doc-col:nth-child(3) { padding-left: var(--s4); border-left: 1px solid var(--line); }
   .doc-id { flex-basis: 100%; }
   .interp li { grid-template-columns: 1fr; gap: 2px; }
+  .head.with-calc { grid-template-columns: minmax(0, 1fr); row-gap: var(--s2); }
   .pieces { display: none; }
   .sum { display: grid; gap: var(--s1); }
   .toplinks { gap: var(--s3); }
@@ -379,6 +389,7 @@ code { font: 0.8125rem/1.4 var(--mono); }
   .tile.q::after, .tile.excluded::after { content: attr(data-units); font-weight: 600; }
   .tile.out-left .tl, .tile.out-right .tl { position: static; transform: none; }
   .tile .tl { white-space: normal; }
+  .row[data-row=coverage] .track { height: 46px; }   /* the calculation label takes two lines here */
   .row[data-row=check] .track, .row[data-row=pre] .track { display: flex; height: auto; }
   .row[data-row=check] .tile, .row[data-row=pre] .tile { position: relative; left: 0 !important; width: auto !important; min-height: 38px; padding: var(--s1) var(--s2); }
   /* the report table: each row's label above its cells, the cells in equal columns under their heads */
