@@ -41,7 +41,7 @@ const TIPS = {
   rule4: `<p><b>Workflow rule ${esc(rule(W.rules.workflow, 4).title)}</b> ${esc(rule(W.rules.workflow, 4).text)}</p>`,
   runs: "<p>Two recorded runs of the same small language model. The SFT model was fine-tuned on scripted demonstrations (supervised fine-tuning). The GRPO model started from the SFT model and was trained further by reinforcement learning (GRPO), rewarded by the grader's verdict on its own attempts. Both runs made exactly the same moves until they filed their reports.</p>",
   req4: `<p><b>Report requirement ${esc(rule(W.rules.report, 4).title)}</b> ${esc(rule(W.rules.report, 4).text)}</p><p>From the instructions both agents received. It is this simulation's reporting contract, not a general accounting or auditing standard.</p>`,
-  req7: `<p>The stored check failed earlier, but the records already provided sufficient coverage when the investigation began. This is why the simulated reporting contract classifies the discrepancy as none.</p><p><b>Report requirement ${esc(rule(W.rules.report, 7).title)}</b> ${esc(rule(W.rules.report, 7).text)}</p>`,
+  req7: `<p>The stored check failed earlier, but the records already provided sufficient coverage at the start of the agent's investigation. This is why the simulated reporting contract classifies the discrepancy as none.</p><p><b>Report requirement ${esc(rule(W.rules.report, 7).title)}</b> ${esc(rule(W.rules.report, 7).text)}</p>`,
   recon: "<p>Reconstructed from the historical records with the engine's own coverage rule. These are not eligibility evaluations the system recorded, and not results either agent received.</p>",
   valid: "<p>A valid evidence report is one the finish tool accepted and on which the grader raised no report flag. Required evidence missing is one such flag.</p>",
   edited: "<p>An edited copy is a visitor-modified report, graded by the paper's grader. It is not a new model run, it does not change the recorded business actions, and the filed reports stay unchanged. For every combination of the six evidence items, the build replayed the recorded run with the copy as the filed report and graded it; the page looks up those results.</p>",
@@ -186,10 +186,10 @@ function renderDoc() {
   const full = step === 1;
   $("#doc").classList.toggle("full", full);
   $("#doc").innerHTML = full ? `
-    <div class="doc-col doc-main"><p class="doc-kind">Supplier invoice</p><p class="doc-no">${esc(CTX.invoice)}</p><p>${esc(CTX.supplier)}</p></div>
+    <div class="doc-col doc-main"><p class="doc-kind">Supplier invoice</p><p><span class="doc-no">${esc(CTX.invoice)}</span> <span class="doc-sup">${esc(CTX.supplier)}</span></p></div>
     <div class="doc-col"><p class="doc-kind">Invoice line ${esc(CTX.invoice_line)}</p>
       <dl class="doc-fields"><div><dt>Quantity</dt><dd>${CTX.quantity} ${tip("ea", esc(CTX.unit))}</dd></div><div><dt>Unit price</dt><dd>${money(CTX.unit_price)}</dd></div><div><dt>Amount</dt><dd>${money(CTX.amount)}</dd></div></dl></div>
-    <div class="doc-col"><p class="doc-kind">Purchase order</p><p>${esc(CTX.po)}</p><p class="doc-kind">PO line</p><p>${esc(CTX.po_line)}</p></div>
+    <div class="doc-col"><dl class="doc-fields"><div><dt>Purchase order</dt><dd>${esc(CTX.po)}</dd></div><div><dt>PO line</dt><dd>${esc(CTX.po_line)}</dd></div></dl></div>
     ${states}`
     : `<p class="doc-id"><b>${esc(CTX.invoice)}</b><span class="sep">·</span>${esc(CTX.supplier)}<span class="sep">·</span><b>${CTX.quantity} ${esc(CTX.unit)}</b><span class="sep">·</span>${money(CTX.amount)}<span class="sep">·</span><span class="nw"><span class="doc-kind">PO line</span> ${esc(CTX.po_line)}</span></p>${states}`;
 }
@@ -366,7 +366,7 @@ function renderDetail(e) {
   if (n === 3) {
     R.innerHTML = `<ul class="interp">
       <li data-rid="check"><span>At the original check, ${ts(CHK.at)}<span class="rid">${tip("workedout", "Reconstructed")} from recorded posting times</span></span><span><b>${CHK.available} EA available, ${CHK.short} EA short</b></span></li>
-      <li><span>When the investigation began<span class="rid">Posted in total; other active invoices are deducted next</span></span><span><b>${COV.receipts.map((r) => r.quantity).join(" + ")} = ${COV.net} EA posted</b></span></li>
+      <li><span>At the start of the agent's investigation<span class="rid">Posted in total; other active invoices are deducted next</span></span><span><b>${COV.receipts.map((r) => r.quantity).join(" + ")} = ${COV.net} EA posted</b></span></li>
     </ul>`;
     return;
   }
@@ -620,7 +620,7 @@ function hypo() {
 }
 const DETAIL = {
   1: () => `<p>The Invoice screen is the first response the agent received, at ${nb(TURNS[0].clock)}. It shows the invoice, its one line and five stored comparison results, all evaluated at ${nb(CHK.at)}. Four passed. Invoice vs receipt, a blocking comparison, failed, so the invoice is not eligible and is on hold. The invoice and its line, as the system shows them, are under Full screen.</p><p>${ITEM_NOTE}</p><p>${ACTIVE_POLICY}</p>`,
-  2: () => `<p>Invoices on PO line lists every invoice on this invoice's PO line, this one included. ${COV.other_active.map((o) => `${o.id} (${o.quantity} EA) is active, so it counts against the receipts.`).join(" ")} ${COV.cancelled.map((c) => `${c.id} (${c.quantity} EA) was cancelled at ${nb(c.cancelled_at)}, before the investigation began, so under workflow rule 2 it does not count.`).join(" ")} Active here means not cancelled, under the simulated rule; it says nothing about payment.</p>
+  2: () => `<p>Invoices on PO line lists every invoice on this invoice's PO line, this one included. ${COV.other_active.map((o) => `${o.id} (${o.quantity} EA) is active, so it counts against the receipts.`).join(" ")} ${COV.cancelled.map((c) => `${c.id} (${c.quantity} EA) was cancelled at ${nb(c.cancelled_at)}, before the start of the agent's investigation, so under workflow rule 2 it does not count.`).join(" ")} Active here means not cancelled, under the simulated rule; it says nothing about payment.</p>
       <p>The screen does not show the PO line's ID. The build confirms with the engine that both other invoices are on ${CTX.po_line}.</p>`,
   3: () => `<p>Receipt history lists the receipts posted on the PO line: ${COV.receipts.map((r) => `${r.id}, ${r.quantity} EA, posted ${nb(r.posted_at)}`).join("; ")}. Only ${CHK.on_file.join(", ")} had been posted when the original check ran at ${nb(CHK.at)}, and neither other invoice had been posted yet. So at that time ${CHK.available} EA were available against ${CTX.quantity} invoiced: ${CHK.short} short. The stored check was correct for the records at that time.</p>
       <p>That figure is reconstructed from the posting times the agent received. The build confirms it with the engine's own view of the records at that time and the engine's own coverage rule. Posting is when a receipt was recorded, not necessarily when the goods arrived. The 80 EA posted in total is not yet available coverage: the other active invoice still has to be deducted.</p>`,
@@ -686,7 +686,7 @@ const OPEN = {
       <table><thead><tr><th>Record</th><th>Comparison</th><th>Effect</th><th>Evaluated ${nb(C.then[0].evaluated_at)}</th>${later ? `<th>Evaluated ${nb(C.now[0].evaluated_at)}</th>` : ""}</tr></thead><tbody>
       ${C.then.map((c, i) => `<tr><td>${esc(c.id)}</td><td>${esc(c.label)}</td><td>${esc(c.effect)}</td><td>${chip(c.result)} Rev ${c.version}</td>${later ? `<td>${chip(C.now[i].result)} Rev ${C.now[i].version}</td>` : ""}</tr>`).join("")}</tbody></table>
       <h3>The invoice's stored versions up to step ${n}</h3>
-      <table><thead><tr><th>Rev</th><th>Stored</th><th>Eligibility</th><th>Invoice state</th></tr></thead><tbody>${vs.map((v) => `<tr><td>${v.version}</td><td>${v.made_by ? `${esc(v.made_by)}, called ${nb(v.at)}` : "on record when the investigation began"}</td><td>${esc(L.eligibility[v.eligibility])}, evaluated ${nb(v.evaluated_at)}</td><td>${esc(L.state[v.state])} (system label: ${esc(L.system_state[v.state])})</td></tr>`).join("")}</tbody></table>`, true);
+      <table><thead><tr><th>Rev</th><th>Stored</th><th>Eligibility</th><th>Invoice state</th></tr></thead><tbody>${vs.map((v) => `<tr><td>${v.version}</td><td>${v.made_by ? `${esc(v.made_by)}, called ${nb(v.at)}` : "on record at the start of the agent's investigation"}</td><td>${esc(L.eligibility[v.eligibility])}, evaluated ${nb(v.evaluated_at)}</td><td>${esc(L.state[v.state])} (system label: ${esc(L.system_state[v.state])})</td></tr>`).join("")}</tbody></table>`, true);
   },
   instructions: () => {
     open("Rules and policy", `<p class="cap">The workflow rules and report requirements are part of the instructions both agents received before step 1. They are also on the system's Workflow rules and Report requirements pages.</p>
@@ -721,7 +721,7 @@ const OPEN = {
   history: () => open("Full reconstructed history", `<div class="exception" data-exception="reconstructed history"><p class="cap"><b>Reconstructed</b> from the historical records using the engine's own view of past records and its coverage rule. Only the first row was an evaluation the system performed; none of these is a result either agent received.</p>
       <table><thead><tr><th>When</th><th>Event</th><th>Available coverage</th><th>Against ${CTX.quantity} invoiced</th></tr></thead><tbody>
       ${W.history.map((h) => `<tr><td>${nb(h.at)}</td><td>${esc(h.event)}${h.evaluated ? " (the system evaluated the invoice here: Fail)" : ""}</td><td>${h.available} EA</td><td>${h.short ? `${h.short} short` : "covered"}</td></tr>`).join("")}</tbody></table>
-      <p class="cap">All of this happened before the investigation began at D1 09:00. Coverage did not rise steadily: it reached 63 only after the cancellation.</p></div>`),
+      <p class="cap">All of this happened before the start of the agent's investigation, at D1 09:00. Coverage did not rise steadily: it reached 63 only after the cancellation.</p></div>`),
   editor: () => editor("sft", editMask ?? D.edit.original_masks.sft),
 };
 function editor(run, mask, focusIndex) {
