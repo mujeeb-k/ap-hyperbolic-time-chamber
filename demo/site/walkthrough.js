@@ -119,7 +119,7 @@ const LEDE = {
   },
   5: () => "Rerunning the match updated eligibility to “Eligible.” The invoice remained on hold until the agent requested release.",
   6: () => "Release removed the simulated hold. Payment is outside this simulation. Next, compare the reports the two runs filed to justify the release.",
-  r1: () => "If you were reviewing this release, what could you verify from each report, and what would you still have to look up?",
+  r1: () => "",
   r2: () => "",
 };
 const tipNote = (n, label) => `<button type="button" class="lnk inline" data-open="notes" data-note="${n}">${label}</button>`;
@@ -497,7 +497,7 @@ function renderReports() {
       <p class="cap">The finish tool accepted both reports when they were filed. ${GRADER_SENTENCE} Complete-task success means these defined requirements of the simulated task were met, not that the work is correct by general accounting or audit standards. <button type="button" class="lnk" data-open="editor">Edit any citation</button></p>
       </section>
       <section class="part" id="study" aria-labelledby="study-h"><h2 class="sec" id="study-h">This case in the study</h2>
-      <p>We selected this case after evaluation. Across 27 stale-block test cases with a cancelled invoice, the SFT model saw the cancellation record in all 27 and cited it in 16. The preregistered GRPO run cited it in all 27.</p>
+      <p>This case illustrates a reporting omission observed across the test set. Across 27 stale-block test cases with a cancelled invoice, the SFT model saw the cancellation record in all 27 and cited it in 16. The preregistered GRPO run cited it in all 27.</p>
       </section></section>`;
     return;
   }

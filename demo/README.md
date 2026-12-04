@@ -5,7 +5,7 @@ actions and file differently graded evidence reports. Every value from the repla
 `build_data.py` builds by replaying the stored episodes through this release's environment and grader. The counts under
 "This case in the study" are the paper's study-wide results, written into the page.
 
-[View the walkthrough](https://mujeeb-k.github.io/right-actions-demo/). The live site publishes `site/` from this folder.
+[View the walkthrough](https://mujeeb-k.github.io/right-actions-walkthrough/). The live site publishes `site/` from this folder.
 
 ## View it (static, nothing to build)
 

@@ -438,7 +438,7 @@ def main() -> int:
                     heads = page.text_content(".rtable thead")
                     need("SFT model" in heads and "GRPO model" in heads and "scripted demonstrations" in heads and "SFT model after further reinforcement learning" in heads, f"{tag}: the two models are not introduced")
                     quote = W["notes"]["cancel_quote"]
-                    need(page.inner_text("#lede") == "If you were reviewing this release, what could you verify from each report, and what would you still have to look up?", f"{tag}: the reviewer's question")
+                    need(not page.is_visible("#lede") and page.evaluate("() => document.querySelector('#take').getBoundingClientRect().bottom < document.querySelector('#filed').getBoundingClientRect().top"), f"{tag}: the filed evidence follows the heading directly")
                     tops = page.evaluate("() => ['#filed', '#rule', '#graded'].map(s => document.querySelector(s).getBoundingClientRect().top)")
                     need(tops == sorted(tops) and "What each model filed" in page.inner_text("#filed") and "reporting rule" in page.inner_text("#rule") and "graded" in page.inner_text("#graded"), f"{tag}: filed evidence, then the rule, then the grades")
                     need("every cancelled invoice on the PO line" in page.inner_text("#rule") and page.query_selector("#rule [data-tip=req4]"), f"{tag}: the reporting rule below the filed evidence")
@@ -450,7 +450,7 @@ def main() -> int:
                               "root_cause": rep_[r]["findings"][0]["root_cause"], "blocking_comparison": rep_[r]["findings"][0]["blocking_comparison"]} == sr for r in rep_)
                          and set(rep_["sft"]) == {"final_disposition", "discrepancy_type", "findings"} and set(rep_["sft"]["findings"][0]) == {"discrepancy_type", "root_cause", "blocking_comparison", "evidence"},
                          f"{tag}: the shared summary does not cover every non-evidence field")
-                    need(page.inner_text("#study p") == "We selected this case after evaluation. Across 27 stale-block test cases with a cancelled invoice, the SFT model saw the cancellation record in all 27 and cited it in 16. The preregistered GRPO run cited it in all 27."
+                    need(page.inner_text("#study p") == "This case illustrates a reporting omission observed across the test set. Across 27 stale-block test cases with a cancelled invoice, the SFT model saw the cancellation record in all 27 and cited it in 16. The preregistered GRPO run cited it in all 27."
                          and page.evaluate("() => document.querySelector('#graded').getBoundingClientRect().top < document.querySelector('#study').getBoundingClientRect().top"), f"{tag}: the case in the study, below the comparison")
                     need(shr.startswith("Both reports also state:") and "Release" in shr and "None" in shr and "Invoice vs receipt" in shr and sr["root_cause"] in shr, f"{tag}: the shared summary ({shr})")
                     need("finish tool accepted both reports" in text and GRADER in text and "not that the work is correct by general accounting or audit standards" in text, f"{tag}: acceptance, the approved grader sentence and its scope")
