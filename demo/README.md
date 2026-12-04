@@ -1,8 +1,9 @@
 # Walkthrough exhibit: test case test-V5-12
 
 A static page that replays one held-out test case: two recorded runs, SFT-v2 and GRPO seed 1, take the same business
-actions and file differently graded evidence reports. Every value on the page comes from `site/data/test-V5-12.js`, which
-`build_data.py` builds by replaying the stored episodes through this release's environment and grader.
+actions and file differently graded evidence reports. Every value from the replay comes from `site/data/test-V5-12.js`, which
+`build_data.py` builds by replaying the stored episodes through this release's environment and grader. The counts under
+"This case in the study" are the paper's study-wide results, written into the page.
 
 [View the walkthrough](https://mujeeb-k.github.io/right-actions-demo/). The live site publishes `site/` from this folder.
 
