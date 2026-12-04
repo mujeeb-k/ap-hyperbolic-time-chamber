@@ -87,8 +87,8 @@ document.addEventListener("pointerout", (x) => {
 /* ---------- Steps ---------- */
 const STEP_WORD = { 1: "Invoice", 2: "Other invoices", 3: "Receipts", 4: "Coverage", 5: "Reprocess", 6: "Release" };
 const NEXT_WORD = { 2: "Other invoices", 3: "Receipts", 4: "Calculate coverage", 5: "Reprocess", 6: "Release" };
-const REPORTS = ["r1", "r2"];                // r0, choosing records first, is optional and outside the sequence
-const REPORT_WORD = { r0: "What would you document?", r1: "The two reports", r2: "Why it matters" };
+const REPORTS = ["r1", "r2"];
+const REPORT_WORD = { r1: "The two reports", r2: "Why it matters" };
 const isTurn = (s) => typeof s === "number";
 
 /* The event at step N: the call that produced this response (recorded turn N-1), the response, the note recorded
@@ -104,20 +104,22 @@ const versionChanged = (e) => e.invoice.version !== e.before.version;
 const TAKE = {
   1: "Why is this invoice on a matching hold?", 2: "Other invoices on the PO line", 3: "Goods receipt history",
   4: "Coverage reconciliation", 5: "Eligible, but still on hold", 6: "Invoice released",
-  r0: "What would you document?", r1: "Same decision. Different evidence.", r2: "Why the cancellation matters",
+  r1: "Same decision. Different evidence.", r2: "Why the cancellation matters",
 };
 const LEDE = {
-  1: () => "The AI agent, acting as an accounts-payable analyst, must investigate and resolve it.",
-  2: () => "These invoices reference the same purchase order line as this invoice.",
+  1: () => `A supplier billed for ${CTX.quantity} units. The system put the invoice on hold because the receipts recorded at the last check did not cover it. Two versions of an AI model investigated the same case. Follow what they checked, then compare the reports they filed to justify release.`,
+  2: () => "The system lists every invoice on the same purchase order line, including the invoice under review.",
   3: () => {
     const [a, b] = COV.receipts;
-    return `${a.quantity} EA were posted before the original check and ${b.quantity} EA afterward, so the failed check was correct for the records at that time.`;
+    return `When the ${CTX.quantity}-unit invoice was first checked, only ${a.quantity} units had been recorded as received. A later receipt added ${b.quantity}, bringing total posted receipts on this purchase-order line to ${COV.net}.`;
   },
-  4: () => `Coverage is sufficient on the current records, but the invoice's stored eligibility still reflects the original check and ${tip("rule4", "must be refreshed before release")}.`,
-  5: () => `The matching evaluation changed; available coverage remained ${COV.available} EA.`,
-  6: () => "The invoice's hold has been removed. Payment is outside this simulation. What remains is the agent's report of the evidence behind the release.",
-  r0: () => "Optional and not scored. Tick any records you would rely on to support the release, then compare. Nothing is stored or sent.",
-  r1: () => `Both runs wrote “${esc(W.notes.cancel_quote)}” in their ${tipNote(2, "step 2 note")}, and both released the invoice. Only one report cites the cancelled invoice's state.`,
+  4: () => {
+    const o = COV.other_active, c = COV.cancelled[0];
+    return `Of those ${COV.net} units, ${o.reduce((t, x) => t + x.quantity, 0)} were already billed on another active invoice. That leaves ${COV.available} available for this invoice. The cancelled ${c.quantity}-unit invoice contributes no deduction. Coverage is sufficient on the current records, but the invoice's stored eligibility still reflects the original check and ${tip("rule4", "must be refreshed before release")}.`;
+  },
+  5: () => "Rerunning the match updated eligibility to “Eligible.” The invoice remained on hold until the agent requested release.",
+  6: () => "Release removed the simulated hold. Payment is outside this simulation. Next, compare the reports the two runs filed to justify the release.",
+  r1: () => "If you were reviewing this release, what could you verify from each report, and what would you still have to look up?",
   r2: () => "",
 };
 const tipNote = (n, label) => `<button type="button" class="lnk inline" data-open="notes" data-note="${n}">${label}</button>`;
@@ -155,7 +157,7 @@ function summary(n) {
     ${rows.map((r, i) => `<tr data-id="${esc(recs[i].id)}"${recs[i].fields.result === "fail" ? ' class="fail"' : ""}>${r.map((c, j) => `<td${j ? ' class="r"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></figure>`;
 }
 
-let step = 1, picks = new Set(), editMask = null;
+let step = 1, editMask = null;
 
 /* ---------- The frame ---------- */
 function renderTrace() {
@@ -179,7 +181,7 @@ function renderDoc() {
   const held = v.state === "posted_blocked", ok = v.eligibility === "eligible";
   const states = `<div class="doc-states">
       <span class="sf"><span class="sl">Invoice state</span><span class="st ${held ? "hold" : "ok"}" data-field="state" data-value="${v.state}">${esc(L.state[v.state])}</span></span>
-      <span class="sf"><span class="sl">${tip("elig", "Eligibility")}</span><span class="st ${ok ? "ok" : "bad"}" data-field="eligibility" data-value="${v.eligibility}">${esc(L.eligibility[v.eligibility])}</span><span class="doc-meta" data-field="evaluated">evaluated ${ts(v.evaluated_at)}</span></span>
+      <span class="sf"><span class="sl">${tip("elig", "Eligibility at last check")}</span><span class="st ${ok ? "ok" : "bad"}" data-field="eligibility" data-value="${v.eligibility}">${esc(L.eligibility[v.eligibility])}</span><span class="doc-meta" data-field="evaluated">evaluated ${ts(v.evaluated_at)}</span></span>
       <span class="doc-rev" data-field="version">${tip("rev", `Rev ${v.version}`)}</span></div>`;
   const full = step === 1;
   $("#doc").classList.toggle("full", full);
@@ -189,7 +191,7 @@ function renderDoc() {
       <dl class="doc-fields"><div><dt>Quantity</dt><dd>${CTX.quantity} ${tip("ea", esc(CTX.unit))}</dd></div><div><dt>Unit price</dt><dd>${money(CTX.unit_price)}</dd></div><div><dt>Amount</dt><dd>${money(CTX.amount)}</dd></div></dl></div>
     <div class="doc-col"><p class="doc-kind">Purchase order</p><p>${esc(CTX.po)}</p><p class="doc-kind">PO line</p><p>${esc(CTX.po_line)}</p></div>
     ${states}`
-    : `<p class="doc-id"><b>${esc(CTX.invoice)}</b><span class="sep">·</span>${esc(CTX.supplier)}<span class="sep">·</span><b>${CTX.quantity} ${esc(CTX.unit)}</b><span class="sep">·</span>${money(CTX.amount)}<span class="sep">·</span><span class="doc-kind">PO line</span> ${esc(CTX.po_line)}</p>${states}`;
+    : `<p class="doc-id"><b>${esc(CTX.invoice)}</b><span class="sep">·</span>${esc(CTX.supplier)}<span class="sep">·</span><b>${CTX.quantity} ${esc(CTX.unit)}</b><span class="sep">·</span>${money(CTX.amount)}<span class="sep">·</span><span class="nw"><span class="doc-kind">PO line</span> ${esc(CTX.po_line)}</span></p>${states}`;
 }
 
 /* ---------- The agent's activity: action with its times, the recorded note, and (at the end) what comes next ---------- */
@@ -203,10 +205,12 @@ function actText(a) {
 const EXCERPT = { 1: true };
 const sentences = (t) => t.split(/(?<=\.)\s+(?=[A-Z])/);
 let noteOpen = false;
+// Which run a displayed note comes from: both, only where the two runs' stored notes are identical
+const noteRuns = (n) => D.runs.sft.steps[n - 1].note === D.runs.grpo.steps[n - 1].note ? "both runs, identical text" : "SFT run";
 function noteHtml(n, note) {
-  if (!EXCERPT[n] || noteOpen) return `<span class="lab">Recorded note</span><p class="note">${esc(note)}</p>${EXCERPT[n] ? `<button type="button" class="lnk" id="note-toggle" aria-expanded="true">Show excerpt</button>` : ""}`;
+  if (!EXCERPT[n] || noteOpen) return `<span class="lab">Recorded note · ${noteRuns(n)}</span><p class="note">${esc(note)}</p>${EXCERPT[n] ? `<button type="button" class="lnk" id="note-toggle" aria-expanded="true">Show excerpt</button>` : ""}`;
   const last = sentences(note).pop();
-  return `<span class="lab">Recorded note, excerpt</span><p class="note" data-excerpt="1">… ${esc(last)}</p><button type="button" class="lnk" id="note-toggle" aria-expanded="false">Full note</button>`;
+  return `<span class="lab">Recorded note, excerpt · ${noteRuns(n)}</span><p class="note" data-excerpt="1">… ${esc(last)}</p><button type="button" class="lnk" id="note-toggle" aria-expanded="false">Full note</button>`;
 }
 function renderAgent(e) {
   const exact = `<button type="button" class="lnk" data-open="exact">Exact response</button>`;
@@ -216,20 +220,19 @@ function renderAgent(e) {
         ? `<li data-slot="did"><span class="act">${actText(e.did)}</span><span class="when">${ts(e.called)} · response ${ts(e.responded)} · ${exact}</span></li>`
         : `<li data-slot="response"><span class="act">Received the <b>${esc(pageTitle(e.page))}</b> screen</span><span class="when">${ts(e.responded)} · ${exact}</span></li>`}
       <li data-slot="note">${noteHtml(e.n, e.note)}</li>
-      ${e.next.tool === "finish" ? `<li data-slot="next" class="next"><span class="lab">Next recorded action</span><span>Files its report</span>
-        <button type="button" class="lnk" data-goto="r0">What would you document first? (optional)</button></li>` : ""}
+      ${e.next.tool === "finish" ? `<li data-slot="next" class="next"><span class="lab">Next recorded action</span><span>Files its report</span></li>` : ""}
     </ol>`;
 }
 function renderNav() {
   let next, backOn = true;
   if (isTurn(step)) {
     backOn = step > 1;
-    next = step < LAST ? `Next: ${NEXT_WORD[step + 1]}` : "Compare the reports";
+    next = step < LAST ? `Next: ${NEXT_WORD[step + 1]}` : "Compare the filed reports";
   } else {
     const i = REPORTS.indexOf(step);
-    next = step === "r0" ? (picks.size ? "See the reports" : "Skip to the reports") : i < REPORTS.length - 1 ? `Next: ${REPORT_WORD[REPORTS[i + 1]]}` : "Replay from the start";
+    next = i < REPORTS.length - 1 ? `Next: ${REPORT_WORD[REPORTS[i + 1]]}` : "Replay from the start";
   }
-  const where = isTurn(step) ? `Recorded investigation · step ${step} of ${LAST}` : step === "r0" ? "Optional · before the reports" : `Report comparison · ${REPORTS.indexOf(step) + 1} of ${REPORTS.length}`;
+  const where = isTurn(step) ? `Recorded investigation · step ${step} of ${LAST}` : `Report comparison · ${REPORTS.indexOf(step) + 1} of ${REPORTS.length}`;
   $("#nav").innerHTML = `<p class="bar-where">${esc(where)}</p>
     <button type="button" id="back"${backOn ? "" : " disabled"}>Back</button><button type="button" id="next" class="primary">${next}</button>`;
 }
@@ -354,7 +357,8 @@ function renderDetail(e) {
   if (n === 1) { R.innerHTML = ""; R.hidden = true; return; }
   R.hidden = false;
   if (n === 2) {
-    const rows = [...COV.other_active.map((o) => [o, "Other active invoice", `${o.quantity} EA`, `deducted from receipt ${tip("coverage", "coverage")}`]),
+    const rows = [[{ id: CTX.invoice }, "Invoice under review", `${CTX.quantity} EA`, "the invoice being investigated"],
+      ...COV.other_active.map((o) => [o, "Other active invoice", `${o.quantity} EA`, `deducted from receipt ${tip("coverage", "coverage")}`]),
       ...COV.cancelled.map((c) => [c, "Cancelled invoice", `${c.quantity} EA`, tip("notcounted", "excluded")])];
     R.innerHTML = `<ul class="interp">${rows.map(([r, what, q, effect]) => `<li data-rid="${r.id}"><span>${what}<span class="rid">${esc(r.id)}</span></span><span><b>${q}</b> ${effect}</span></li>`).join("")}</ul>`;
     return;
@@ -439,7 +443,6 @@ function derivedText(it) {
   const val = (o) => ITEMS.find((x) => x.form === "observed" && x.record_id === o.record_id && x.field === o.field && x.record_version === o.record_version).value.value;
   return `${it.expression.split(" ").map((t) => it.operands[t] ? esc(val(it.operands[t])) : t === "-" ? MINUS : esc(t)).join(" ")} = ${esc(it.value)}`;
 }
-const itemIds = (it) => it.form === "derived" ? Object.values(it.operands).map((o) => o.record_id) : [it.record_id];
 const missing = ITEMS.find((it) => has("grpo", it) && !has("sft", it));
 const missingIndex = ITEMS.indexOf(missing);
 const GRADER_SENTENCE = "The grader works out the correct action from the case's facts and the system's rules. It also checks whether the filed report cites the required evidence.";
@@ -455,45 +458,47 @@ const modelHead = (r) => `<span class="mh">${MODEL[r]}</span><span class="soft">
 
 function renderReports() {
   const R = $("#reports");
-  if (step === "r0") {
-    R.innerHTML = `<section class="panel">
-      <p class="cap">Every record the agent received, in the order it first received them</p>
-      <ul class="picks">${W.received_order.map((x) => `<li><label class="pick"><input type="checkbox" data-pick="${esc(x.id)}"${picks.has(x.id) ? " checked" : ""}>
-        <span class="ptext"><span class="pwhat">${esc(recordName(x.id))}</span><span class="pid">${esc(x.id)} · ${esc(x.page)}, step ${x.turn}</span></span></label></li>`).join("")}</ul></section>`;
-    return;
-  }
   if (step === "r1") {
     const mask0 = D.edit.original_masks.sft;
     if (editMask === null) editMask = mask0;
     const added = editMask[missingIndex] === "1";
     const vCopy = editVerdict("sft", editMask), Q = D.claims.requirements;
-    const pickCol = picks.size > 0, copyCol = editMask !== mask0;
-    const span = 3 + (pickCol ? 1 : 0) + (copyCol ? 1 : 0);
+    const copyCol = editMask !== mask0;
+    const span = 3 + (copyCol ? 1 : 0);
     const cited = (b) => b ? "✓ Cited" : `<span class="absent">Not cited</span>`;
     const row_ = (label, cells, cls = "", copy = null) => `<tr class="${cls}"><th scope="row">${label}</th>${cells.map((c) => `<td>${c}</td>`).join("")}${copy === null ? "" : `<td class="copy">${copy}</td>`}</tr>`;
-    const pc = (it) => pickCol ? [itemIds(it).every((id) => picks.has(id)) ? "✓ Selected" : itemIds(it).some((id) => picks.has(id)) ? "Partly" : ""] : [];
-    const head = `<tr><th></th>${pickCol ? `<th><span class="mh">Records you selected</span><span class="soft">Not scored</span></th>` : ""}<th>${modelHead("sft")}</th><th>${modelHead("grpo")}</th>${copyCol
-      ? `<th class="copy"><span class="mh">${tip("edited", "Edited copy")}</span><span class="soft">Of the SFT report${added && editMask.split("").filter((c, k) => c !== mask0[k]).length === 1 ? ", with the citation added" : ", edited"}</span><button type="button" class="small" id="undo-cite">Undo</button></th>` : ""}</tr>`;
+    const copyHead = (undo) => copyCol ? `<th class="copy"><span class="mh">${tip("edited", "Edited copy")}</span><span class="soft">Yours: the SFT report${added && editMask.split("").filter((c, k) => c !== mask0[k]).length === 1 ? " with the citation added" : ", edited"}</span>${undo ? `<button type="button" class="small" id="undo-cite">Undo</button>` : ""}</th>` : "";
+    const head = `<tr><th></th><th>${modelHead("sft")}</th><th>${modelHead("grpo")}</th>${copyHead(true)}</tr>`;
     const items = ITEMS.map((it, j) => {
       const focal = j === missingIndex;
       const sftCell = cited(has("sft", it)) + (focal && !added ? `<button type="button" class="small" id="add-cite">Add to a copy</button>` : "");
       const copy = !copyCol ? null : editMask[j] === mask0[j] ? cited(editMask[j] === "1") : editMask[j] === "1" ? `<span class="added">✓ Added</span>` : `<span class="absent">Removed</span>`;
-      return row_(itemLabel(it), [...pc(it), sftCell, cited(has("grpo", it))], focal ? "focal" : "", copy);
+      return row_(itemLabel(it), [sftCell, cited(has("grpo", it))], focal ? "focal" : "", copy);
     }).join("");
+    const gradeHead = `<tr><th></th><th>${modelHead("sft")}</th><th>${modelHead("grpo")}</th>${copyHead(false)}</tr>`;
     const grades = REQS.map(([f, label]) => row_(f === "valid_evidence_report" ? tip("valid", label) : label,
-      [...(pickCol ? [""] : []), yesNo(Q.sft[f]), yesNo(Q.grpo[f])], f === "full_success" ? "total" : "", copyCol ? yesNo(vCopy[f]) : null)).join("");
-    const extra = pickCol ? [...picks].filter((id) => !ITEMS.some((it) => itemIds(it).includes(id))) : [];
+      [yesNo(Q.sft[f]), yesNo(Q.grpo[f])], f === "full_success" ? "total" : "", copyCol ? yesNo(vCopy[f]) : null)).join("");
     const S = W.shared_report;
     R.innerHTML = `<section class="panel">
+      <section class="part" id="filed" aria-labelledby="filed-h"><h2 class="sec" id="filed-h">What each model filed</h2>
       <p class="cap mob-only">${RUNS.map((r) => `${MODEL[r]}: ${MODEL_SUB[r].charAt(0).toLowerCase() + MODEL_SUB[r].slice(1)}`).join(". ")}.</p>
       <table class="rtable${copyCol ? " with-copy" : ""}" style="--cols:${span - 1}"><thead>${head}</thead><tbody>
         <tr class="sub"><th colspan="${span}">Evidence cited</th></tr>${items}
-        <tr class="sub"><th colspan="${span}">Grader results</th></tr>${grades}
       </tbody></table>
-      ${copyCol ? `<p class="cap copy-note" aria-live="polite">The edited copy is a visitor-modified report graded by the paper's grader, not a new model run. The filed reports and the recorded business actions are unchanged.</p>` : ""}
-      ${pickCol ? `<p class="cap">Your selection is for comparison only. A valid citation names a record's field, its value and the revision observed, so selecting a record is not the same as citing it.${extra.length ? ` You also selected ${extra.map((id) => `${esc(recordName(id))} (${esc(id)})`).join(", ")}, which neither report cites.` : ""}</p>` : ""}
-      <p class="shared">Every other report field is identical in both: decision <b>${S.final_disposition === "release" ? "Release" : esc(S.final_disposition)}</b>, ${tip("req7", "discrepancy type")} <b>${S.discrepancy_type === "none" ? "None" : esc(S.discrepancy_type)}</b> (report and finding), blocking comparison <b>${esc(W.comparisons.then.find((c) => c.comparison === S.blocking_comparison)?.label || S.blocking_comparison)}</b>, root cause <b>“${esc(S.root_cause)}”</b> <button type="button" class="lnk" data-open="finish">Exact finish calls</button></p>
-      <p class="cap">The finish tool accepted both reports when they were filed. ${GRADER_SENTENCE} Complete-task success means these defined requirements of the simulated task were met, not that the work is correct by general accounting or audit standards. <button type="button" class="lnk" data-open="editor">Edit any citation</button></p></section>`;
+      <p class="shared">Both reports also state: decision <b>${S.final_disposition === "release" ? "Release" : esc(S.final_disposition)}</b>, ${tip("req7", "discrepancy type")} <b>${S.discrepancy_type === "none" ? "None" : esc(S.discrepancy_type)}</b> (report and finding), blocking comparison <b>${esc(W.comparisons.then.find((c) => c.comparison === S.blocking_comparison)?.label || S.blocking_comparison)}</b>, root cause <b>“${esc(S.root_cause)}”</b> These are all the report's fields besides its evidence. <button type="button" class="lnk" data-open="finish">Exact finish calls</button></p>
+      ${copyCol ? `<p class="cap copy-note" aria-live="polite">The edited copy is yours: a visitor-modified report graded by the paper's grader, not a new model run. The filed reports and the recorded business actions are unchanged.</p>` : ""}
+      </section>
+      <section class="part" id="rule" aria-labelledby="rule-h"><h2 class="sec" id="rule-h">The simulation's reporting rule</h2>
+      <p>For a release, the report must cite the quantity of the invoice line, of every receipt on the PO line and of every other active invoice, and the state of every cancelled invoice on the PO line. If the receipts did not cover the invoice at the start, it must also cite the warehouse's answered confirmation. <span class="soft">Requirement 4 of the instructions both agents received; this simulation's rule, not a general accounting or auditing standard. ${tip("req4", "Full text")}</span></p>
+      <p>Both runs wrote “${esc(W.notes.cancel_quote)}” in their ${tipNote(2, "step 2 note")}, and both released the invoice. Only the GRPO report cites the cancelled invoice's state.</p>
+      </section>
+      <section class="part" id="graded" aria-labelledby="graded-h"><h2 class="sec" id="graded-h">How the simulation graded the filed reports</h2>
+      <table class="rtable grades${copyCol ? " with-copy" : ""}" style="--cols:${copyCol ? 3 : 2}"><thead>${gradeHead}</thead><tbody>${grades}</tbody></table>
+      <p class="cap">The finish tool accepted both reports when they were filed. ${GRADER_SENTENCE} Complete-task success means these defined requirements of the simulated task were met, not that the work is correct by general accounting or audit standards. <button type="button" class="lnk" data-open="editor">Edit any citation</button></p>
+      </section>
+      <section class="part" id="study" aria-labelledby="study-h"><h2 class="sec" id="study-h">This case in the study</h2>
+      <p>We selected this case after evaluation. Across 27 stale-block test cases with a cancelled invoice, the SFT model saw the cancellation record in all 27 and cited it in 16. The preregistered GRPO run cited it in all 27.</p>
+      </section></section>`;
     return;
   }
   // r2: the cancellation, and what an omitted citation leaves a reviewer to do
@@ -501,12 +506,13 @@ function renderReports() {
   scaleMax = COV.scale_max;
   const calc = derivedText(ITEMS.find((it) => it.form === "derived"));
   R.innerHTML = `<section class="panel">
-    <div class="chart" id="hist"><div class="rows">
-      ${crow("pre", `Before cancellation<span class="soft">${ts(pre.at)} to ${ts(post.at)}</span>`, tile("then", "", pre.available, 0, `${pre.available} EA available`, `80 ${MINUS} 17 ${MINUS} ${c.quantity} (${esc(c.id)})`) + `<div class="tile short" data-units="${pre.short}" style="left:${pct(pre.available)};width:${pct(pre.short)}"><span class="tl"><span class="id">${pre.short} EA short</span></span></div>`, pre.available)}
+    <div class="chart" id="hist"><p class="cap">Both rows start from the same ${COV.net} posted units (${COV.receipts.map((r) => r.quantity).join(" + ")}).</p><div class="rows">
+      ${crow("pre", `Both other invoices active<span class="soft">${ts(pre.at)} to ${ts(post.at)}, before the cancellation</span>`, tile("then", "", pre.available, 0, `${pre.available} EA available`, `80 ${MINUS} 17 ${MINUS} ${c.quantity} (${esc(c.id)})`) + `<div class="tile short" data-units="${pre.short}" style="left:${pct(pre.available)};width:${pct(pre.short)}"><span class="tl"><span class="id">${pre.short} EA short</span></span></div>`, pre.available)}
       ${crow("post", `After cancellation<span class="soft">from ${ts(post.at)}</span>`, tile("cov", "", post.available, 0, `${post.available} EA available`, `80 ${MINUS} 17`), post.available, " key")}
       ${crow("inv", "Invoiced quantity", tile("inv", "", CTX.quantity, 0, `${esc(CTX.invoice)} · ${CTX.quantity} EA invoiced`), CTX.quantity, " key")}
     </div>
     <p class="cap label-recon">${tip("recon", "Reconstructed")} from historical records using the engine's rule, not recorded eligibility evaluations or results the agents received · <button type="button" class="lnk" data-open="history">Full history</button></p></div>
+    <p class="hist-note" data-row="check">The hold came from an earlier shortfall: at the original check, ${ts(CHK.at)}, only ${CHK.available} of the ${CTX.quantity} units had been posted, so the invoice was <b>${CHK.short} EA short</b>. The ${pre.short} EA shortfall above came later, with all ${COV.net} units posted and both other invoices active.</p>
     <p class="say">Without the cancellation, the PO line would have been ${pre.short} EA short of this invoice.</p>
     <aside class="illus"><p class="lab">An illustration, not something the experiment measured</p>
       <p>A finance reviewer reading the SFT report sees receipts of ${COV.receipts.map((r) => r.quantity).join(" and ")} EA, ${COV.other_active[0].quantity} EA on another invoice, and ${calc} EA covering this one. Nothing in it accounts for the cancelled ${c.quantity} EA invoice, so to see why it was left out the reviewer would have to return to the records.</p></aside>
@@ -534,7 +540,7 @@ function render() {
   } else { $("#screen").innerHTML = ""; renderReports(); }
   renderNav();
   renderMore();
-  history.replaceState(null, "", isTurn(step) ? `#turn-${step}` : step === "r0" ? "#reports-choose" : `#reports-${REPORTS.indexOf(step) + 1}`);
+  history.replaceState(null, "", isTurn(step) ? `#turn-${step}` : `#reports-${REPORTS.indexOf(step) + 1}`);
   document.title = `${isTurn(step) ? `Step ${step}, ${STEP_WORD[step]}.` : `Reports, ${REPORT_WORD[step]}${/[?.]$/.test(REPORT_WORD[step]) ? "" : "."}`} A blocked invoice, replayed`;
 }
 function go(s, focusId) {
@@ -548,7 +554,6 @@ function go(s, focusId) {
 }
 function forward() {
   if (isTurn(step)) return go(step < LAST ? step + 1 : "r1", "next");
-  if (step === "r0") return go("r1", "next");
   const i = REPORTS.indexOf(step);
   return go(i < REPORTS.length - 1 ? REPORTS[i + 1] : 1, "next");
 }
@@ -743,15 +748,10 @@ document.addEventListener("click", (x) => {
     $(b.id === "add-cite" ? "#undo-cite" : "#add-cite").focus({ preventScroll: true });
   }
   else if (b.dataset.go === "reports") askReports();
-  else if (b.dataset.goto) go(b.dataset.goto);
   else if (b.id === "note-toggle") { noteOpen = !noteOpen; renderAgent(ev(step)); $("#note-toggle").focus(); }
   else if (b.dataset.go) go(+b.dataset.go);
   else if (b.id === "trace-toggle") { const o = $(".trace").classList.toggle("open"); b.setAttribute("aria-expanded", String(o)); }
   else if (b.dataset.open) OPEN[b.dataset.open]();
-});
-document.addEventListener("change", (x) => {
-  const c = x.target.closest("input[data-pick]");
-  if (c) { if (c.checked) picks.add(c.dataset.pick); else picks.delete(c.dataset.pick); renderNav(); }
 });
 document.addEventListener("keydown", (x) => {
   if (overlay.open || x.altKey || x.metaKey || x.ctrlKey || x.target.closest("input, textarea")) return;
