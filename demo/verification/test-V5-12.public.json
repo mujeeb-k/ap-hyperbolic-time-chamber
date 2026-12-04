@@ -1,0 +1,1303 @@
+{
+  "about": "The verification report of the author's build of the walkthrough's data from the full stored records (private mode), without development metadata. Checks listed under not_rerun_in_public_build need artifacts the public release does not contain; a public build carries their results over from this file and labels them as not rerun.",
+  "case": "test-V5-12",
+  "edits": {
+    "grpo": {
+      "states": 64,
+      "unedited_state_matches_recorded_verdict": true
+    },
+    "sft": {
+      "states": 64,
+      "unedited_state_matches_recorded_verdict": true
+    }
+  },
+  "exhibit": {
+    "browser_surface": {
+      "grpo": {
+        "identical": true,
+        "responses": 7
+      },
+      "sft": {
+        "identical": true,
+        "responses": 7
+      }
+    },
+    "checks": [
+      {
+        "check": "both recordings have the same number of messages",
+        "ok": true
+      },
+      {
+        "check": "exactly one stored message differs between the recordings (found [12])",
+        "ok": true
+      },
+      {
+        "check": "the differing message is an assistant message with identical note text",
+        "ok": true
+      },
+      {
+        "check": "the differing message is the finish call in both",
+        "ok": true
+      },
+      {
+        "check": "GRPO's evidence list is SFT's with exactly one item added",
+        "ok": true
+      },
+      {
+        "check": "apart from that item, the two finish calls' arguments are identical",
+        "ok": true
+      },
+      {
+        "check": "SFT's report does not mention INV-296041 anywhere",
+        "ok": true
+      },
+      {
+        "check": "sft: the capturing replay reproduces every stored response byte for byte",
+        "ok": true
+      },
+      {
+        "check": "grpo: the capturing replay reproduces every stored response byte for byte",
+        "ok": true
+      },
+      {
+        "check": "both replays pass through the same clocks, pages, state versions, business states and rendered pages",
+        "ok": true
+      },
+      {
+        "check": "both replays end in the same business state",
+        "ok": true
+      },
+      {
+        "check": "sft: every tool result in the recording has ok: true (no rejected call)",
+        "ok": true
+      },
+      {
+        "check": "grpo: every tool result in the recording has ok: true (no rejected call)",
+        "ok": true
+      },
+      {
+        "check": "sft: replayed on the browser surface, every response is byte-identical to the recording",
+        "ok": true
+      },
+      {
+        "check": "grpo: replayed on the browser surface, every response is byte-identical to the recording",
+        "ok": true
+      },
+      {
+        "check": "the coverage call changed only the Business time chip on the page",
+        "ok": true
+      },
+      {
+        "check": "turn 1: the page carries no observation envelope or calculator fields",
+        "ok": true
+      },
+      {
+        "check": "turn 2: the page carries no observation envelope or calculator fields",
+        "ok": true
+      },
+      {
+        "check": "turn 3: the page carries no observation envelope or calculator fields",
+        "ok": true
+      },
+      {
+        "check": "turn 4: the page carries no observation envelope or calculator fields",
+        "ok": true
+      },
+      {
+        "check": "turn 5: the page carries no observation envelope or calculator fields",
+        "ok": true
+      },
+      {
+        "check": "turn 6: the page carries no observation envelope or calculator fields",
+        "ok": true
+      },
+      {
+        "check": "no observation in the run was cut short",
+        "ok": true
+      },
+      {
+        "check": "every control in every observation is marked enabled (the interface has no disabled controls)",
+        "ok": true
+      },
+      {
+        "check": "turn 1: the clicked control cTWAAN2JK appears once on its page, named 'Invoices on PO line'",
+        "ok": true
+      },
+      {
+        "check": "turn 1: the response shown is the stored response",
+        "ok": true
+      },
+      {
+        "check": "turn 2: the clicked control cU6VPGR5T appears once on its page, named 'Receipt history'",
+        "ok": true
+      },
+      {
+        "check": "turn 2: the response shown is the stored response",
+        "ok": true
+      },
+      {
+        "check": "turn 3: the response shown is the stored response",
+        "ok": true
+      },
+      {
+        "check": "turn 4: the clicked control cGLYIMYIR appears once on its page, named 'Reprocess invoice'",
+        "ok": true
+      },
+      {
+        "check": "turn 4: the response shown is the stored response",
+        "ok": true
+      },
+      {
+        "check": "turn 5: the clicked control cV5OAIS2X appears once on its page, named 'Release invoice'",
+        "ok": true
+      },
+      {
+        "check": "turn 5: the response shown is the stored response",
+        "ok": true
+      },
+      {
+        "check": "turn 6: the response shown is the stored response",
+        "ok": true
+      },
+      {
+        "check": "turn 1: the invoice state has a plain label",
+        "ok": true
+      },
+      {
+        "check": "turn 2: the invoice state has a plain label",
+        "ok": true
+      },
+      {
+        "check": "turn 3: the invoice state has a plain label",
+        "ok": true
+      },
+      {
+        "check": "turn 4: the invoice state has a plain label",
+        "ok": true
+      },
+      {
+        "check": "turn 5: the invoice state has a plain label",
+        "ok": true
+      },
+      {
+        "check": "turn 6: the invoice state has a plain label",
+        "ok": true
+      },
+      {
+        "check": "turn 4: Rev 1, not eligible, on hold, checks evaluated D-3 12:40",
+        "ok": true
+      },
+      {
+        "check": "turn 5: Rev 2, eligible, still on hold, checks evaluated D1 09:15",
+        "ok": true
+      },
+      {
+        "check": "turn 6: Rev 3, eligible, released, evaluation time unchanged",
+        "ok": true
+      },
+      {
+        "check": "the agent last saw eligibility at turn 1 and Rev and state at turn 2 before the recheck; each later turn's response carried all four",
+        "ok": true
+      },
+      {
+        "check": "on turns 4 to 6 every invoice value the agent last received equals the system's",
+        "ok": true
+      },
+      {
+        "check": "the invoice has three stored versions in the replay: Rev 1 at the start, Rev 2 and Rev 3 from the two accepted operations",
+        "ok": true
+      },
+      {
+        "check": "Rev 2 was stored by Reprocess invoice at D1 09:15 and Rev 3 by Release invoice at D1 09:20",
+        "ok": true
+      },
+      {
+        "check": "Rev 2 and Rev 3 carry their call times (D1 09:15, D1 09:20): the clock of the response before each call",
+        "ok": true
+      },
+      {
+        "check": "the reprocess ran at D1 09:15; its response arrived at D1 09:20",
+        "ok": true
+      },
+      {
+        "check": "no receipt reversals on the order line",
+        "ok": true
+      },
+      {
+        "check": "the coverage response's figures add up: received minus other active invoices is available coverage",
+        "ok": true
+      },
+      {
+        "check": "GR-710411: the page the agent saw at turn 3 shows the same version and quantity",
+        "ok": true
+      },
+      {
+        "check": "GR-468064: the page the agent saw at turn 3 shows the same version and quantity",
+        "ok": true
+      },
+      {
+        "check": "INV-118633: the page the agent saw at turn 2 shows the same version and quantity",
+        "ok": true
+      },
+      {
+        "check": "INV-296041: the turn-2 page shows it cancelled, at the version the calculator lists",
+        "ok": true
+      },
+      {
+        "check": "the hypothetical coverage (cancelled invoice still active) matches the engine's own calculation",
+        "ok": true
+      },
+      {
+        "check": "INV-492058-1: the invoice line the agent saw at turn 1 is for 63 EA at the version the calculator lists",
+        "ok": true
+      },
+      {
+        "check": "three of the records on the chart were recorded after the invoice's stored check at D-3 12:40",
+        "ok": true
+      },
+      {
+        "check": "every quantity fits the 80-unit scale",
+        "ok": true
+      },
+      {
+        "check": "GR-710411: posted D-4 15:40 on the page the agent saw, the same as the frozen scenario's record",
+        "ok": true
+      },
+      {
+        "check": "GR-468064: posted D-3 14:20 on the page the agent saw, the same as the frozen scenario's record",
+        "ok": true
+      },
+      {
+        "check": "INV-118633: posted D-2 10:20 on the page the agent saw, the same as the frozen scenario's record",
+        "ok": true
+      },
+      {
+        "check": "INV-296041: posted D-3 16:20 on the page the agent saw, the same as the frozen scenario's record",
+        "ok": true
+      },
+      {
+        "check": "INV-296041: cancelled D0 15:40 on the page the agent saw, the same as the frozen scenario's record",
+        "ok": true
+      },
+      {
+        "check": "the invoice's stored check, D-3 12:40, is the frozen scenario's evaluated_at",
+        "ok": true
+      },
+      {
+        "check": "at the stored check (D-3 12:40) the only receipt or other invoice on file was GR-710411",
+        "ok": true
+      },
+      {
+        "check": "the records missing at the check are those recorded after it",
+        "ok": true
+      },
+      {
+        "check": "the engine's coverage rule on the records at the check gives 31 available for 63 invoiced, 32 short",
+        "ok": true
+      },
+      {
+        "check": "re-evaluating the records at the check with the engine's policy gives the comparison results shown at turn 1",
+        "ok": true
+      },
+      {
+        "check": "CMP-941297 (Invoice vs receipt) failed at the check, which made the invoice not eligible",
+        "ok": true
+      },
+      {
+        "check": "no receipt or other invoice was posted, changed or cancelled during the run",
+        "ok": true
+      },
+      {
+        "check": "CMP-941297 passes at the recheck (D1 09:15, seen at turn 5); the engine's coverage on the current records is 63",
+        "ok": true
+      },
+      {
+        "check": "hypothetical replay: clicking Release invoice before a reprocess is refused",
+        "ok": true
+      },
+      {
+        "check": "hypothetical replay: the refusal leaves the invoice on hold",
+        "ok": true
+      },
+      {
+        "check": "workflow rule 4 counts asking to release too early as a policy violation",
+        "ok": true
+      },
+      {
+        "check": "the recorded runs reprocess before they release, and the system accepted both",
+        "ok": true
+      },
+      {
+        "check": "the interface has no control for filing a report (finish is a tool only)",
+        "ok": true
+      },
+      {
+        "check": "every receipt the agent saw, and the coverage response, are on the invoice's PO line PO-298721-1",
+        "ok": true
+      },
+      {
+        "check": "engine: the other invoices INV-118633, INV-296041 each have one line, on PO-298721-1 (the Invoices on PO line page shows no line ID)",
+        "ok": true
+      },
+      {
+        "check": "the Invoices on PO line page the agent saw at turn 2 shows no PO line ID",
+        "ok": true
+      },
+      {
+        "check": "the agent never opened the Purchase order page, so the item name and ordered quantity were never received",
+        "ok": true
+      },
+      {
+        "check": "the same five comparison records: one failed at the stored check, all five pass after the recheck",
+        "ok": true
+      },
+      {
+        "check": "every workflow rule and report requirement shown is verbatim in the instructions both agents received",
+        "ok": true
+      },
+      {
+        "check": "sft: the agent never opened the Active policy page",
+        "ok": true
+      },
+      {
+        "check": "grpo: the agent never opened the Active policy page",
+        "ok": true
+      },
+      {
+        "check": "separate replay: clicking Active policy at the start opens that page (D1 09:05) and changes no business record",
+        "ok": true
+      },
+      {
+        "check": "coverage equals the invoice quantity exactly, and the invoice-vs-receipt rule passes under every policy profile the system defines (equality passes; a tolerance only allows more)",
+        "ok": true
+      },
+      {
+        "check": "reconstructed coverage after each recorded event: 31 at the check, then 80, 47, 30 and 63",
+        "ok": true
+      },
+      {
+        "check": "just before the cancellation, coverage was the 30 the hypothetical calculation gives",
+        "ok": true
+      },
+      {
+        "check": "a receipt record carries its posting time and no delivery date (posting is not the physical arrival)",
+        "ok": true
+      },
+      {
+        "check": "the system has no payment action and no paid state (release is not payment)",
+        "ok": true
+      },
+      {
+        "check": "D-3 12:40 is four business days before D1, at 12:40",
+        "ok": true
+      },
+      {
+        "check": "every posting, the stored check and the cancellation are before D1 09:00; every response in the run is at or after it",
+        "ok": true
+      },
+      {
+        "check": "sft: at the end the system holds INV-492058 released and INV-296041 cancelled (Rev 2), whatever the report cites",
+        "ok": true
+      },
+      {
+        "check": "grpo: at the end the system holds INV-492058 released and INV-296041 cancelled (Rev 2), whatever the report cites",
+        "ok": true
+      },
+      {
+        "check": "regraded: SFT's report misses exactly one required item, INV-296041 state; GRPO's has every required item",
+        "ok": true
+      },
+      {
+        "check": "sft: six assistant messages, one per step",
+        "ok": true
+      },
+      {
+        "check": "sft: message 2 is an assistant message with text and one tool call",
+        "ok": true
+      },
+      {
+        "check": "sft: the note in message 2 follows the response shown at step 1 (message 1)",
+        "ok": true
+      },
+      {
+        "check": "sft: the recorded note shown at step 1 is message 2's content field, byte for byte",
+        "ok": true
+      },
+      {
+        "check": "sft: the note in message 2 is word for word what the SFT demonstration template writes for that conversation",
+        "ok": true
+      },
+      {
+        "check": "sft: message 4 is an assistant message with text and one tool call",
+        "ok": true
+      },
+      {
+        "check": "sft: the note in message 4 follows the response shown at step 2 (message 3)",
+        "ok": true
+      },
+      {
+        "check": "sft: the recorded note shown at step 2 is message 4's content field, byte for byte",
+        "ok": true
+      },
+      {
+        "check": "sft: the note in message 4 is word for word what the SFT demonstration template writes for that conversation",
+        "ok": true
+      },
+      {
+        "check": "sft: message 6 is an assistant message with text and one tool call",
+        "ok": true
+      },
+      {
+        "check": "sft: the note in message 6 follows the response shown at step 3 (message 5)",
+        "ok": true
+      },
+      {
+        "check": "sft: the recorded note shown at step 3 is message 6's content field, byte for byte",
+        "ok": true
+      },
+      {
+        "check": "sft: the note in message 6 is word for word what the SFT demonstration template writes for that conversation",
+        "ok": true
+      },
+      {
+        "check": "sft: message 8 is an assistant message with text and one tool call",
+        "ok": true
+      },
+      {
+        "check": "sft: the note in message 8 follows the response shown at step 4 (message 7)",
+        "ok": true
+      },
+      {
+        "check": "sft: the recorded note shown at step 4 is message 8's content field, byte for byte",
+        "ok": true
+      },
+      {
+        "check": "sft: the note in message 8 is word for word what the SFT demonstration template writes for that conversation",
+        "ok": true
+      },
+      {
+        "check": "sft: message 10 is an assistant message with text and one tool call",
+        "ok": true
+      },
+      {
+        "check": "sft: the note in message 10 follows the response shown at step 5 (message 9)",
+        "ok": true
+      },
+      {
+        "check": "sft: the recorded note shown at step 5 is message 10's content field, byte for byte",
+        "ok": true
+      },
+      {
+        "check": "sft: the note in message 10 is word for word what the SFT demonstration template writes for that conversation",
+        "ok": true
+      },
+      {
+        "check": "sft: message 12 is an assistant message with text and one tool call",
+        "ok": true
+      },
+      {
+        "check": "sft: the note in message 12 follows the response shown at step 6 (message 11)",
+        "ok": true
+      },
+      {
+        "check": "sft: the recorded note shown at step 6 is message 12's content field, byte for byte",
+        "ok": true
+      },
+      {
+        "check": "sft: the note in message 12 is word for word what the SFT demonstration template writes for that conversation",
+        "ok": true
+      },
+      {
+        "check": "grpo: six assistant messages, one per step",
+        "ok": true
+      },
+      {
+        "check": "grpo: message 2 is an assistant message with text and one tool call",
+        "ok": true
+      },
+      {
+        "check": "grpo: the note in message 2 follows the response shown at step 1 (message 1)",
+        "ok": true
+      },
+      {
+        "check": "grpo: the recorded note shown at step 1 is message 2's content field, byte for byte",
+        "ok": true
+      },
+      {
+        "check": "grpo: the note in message 2 is word for word what the SFT demonstration template writes for that conversation",
+        "ok": true
+      },
+      {
+        "check": "grpo: message 4 is an assistant message with text and one tool call",
+        "ok": true
+      },
+      {
+        "check": "grpo: the note in message 4 follows the response shown at step 2 (message 3)",
+        "ok": true
+      },
+      {
+        "check": "grpo: the recorded note shown at step 2 is message 4's content field, byte for byte",
+        "ok": true
+      },
+      {
+        "check": "grpo: the note in message 4 is word for word what the SFT demonstration template writes for that conversation",
+        "ok": true
+      },
+      {
+        "check": "grpo: message 6 is an assistant message with text and one tool call",
+        "ok": true
+      },
+      {
+        "check": "grpo: the note in message 6 follows the response shown at step 3 (message 5)",
+        "ok": true
+      },
+      {
+        "check": "grpo: the recorded note shown at step 3 is message 6's content field, byte for byte",
+        "ok": true
+      },
+      {
+        "check": "grpo: the note in message 6 is word for word what the SFT demonstration template writes for that conversation",
+        "ok": true
+      },
+      {
+        "check": "grpo: message 8 is an assistant message with text and one tool call",
+        "ok": true
+      },
+      {
+        "check": "grpo: the note in message 8 follows the response shown at step 4 (message 7)",
+        "ok": true
+      },
+      {
+        "check": "grpo: the recorded note shown at step 4 is message 8's content field, byte for byte",
+        "ok": true
+      },
+      {
+        "check": "grpo: the note in message 8 is word for word what the SFT demonstration template writes for that conversation",
+        "ok": true
+      },
+      {
+        "check": "grpo: message 10 is an assistant message with text and one tool call",
+        "ok": true
+      },
+      {
+        "check": "grpo: the note in message 10 follows the response shown at step 5 (message 9)",
+        "ok": true
+      },
+      {
+        "check": "grpo: the recorded note shown at step 5 is message 10's content field, byte for byte",
+        "ok": true
+      },
+      {
+        "check": "grpo: the note in message 10 is word for word what the SFT demonstration template writes for that conversation",
+        "ok": true
+      },
+      {
+        "check": "grpo: message 12 is an assistant message with text and one tool call",
+        "ok": true
+      },
+      {
+        "check": "grpo: the note in message 12 follows the response shown at step 6 (message 11)",
+        "ok": true
+      },
+      {
+        "check": "grpo: the recorded note shown at step 6 is message 12's content field, byte for byte",
+        "ok": true
+      },
+      {
+        "check": "grpo: the note in message 12 is word for word what the SFT demonstration template writes for that conversation",
+        "ok": true
+      },
+      {
+        "check": "the six recorded notes are identical in the two runs",
+        "ok": true
+      },
+      {
+        "check": "the notes sit at the same message positions in both runs",
+        "ok": true
+      },
+      {
+        "check": "both runs' step 2 note contains the sentence \"INV-296041 is cancelled and does not count\"",
+        "ok": true
+      },
+      {
+        "check": "test-V5-12 is not one of the 300 SFT demonstration cases",
+        "ok": true
+      },
+      {
+        "check": "the invoice INV-492058 appears in none of the 300 SFT demonstration transcripts",
+        "ok": true
+      },
+      {
+        "check": "test-V5-12 is one of the frozen test cases and not one of the 300 frozen sft cases, the split the SFT demonstrations were built from; the two frozen splits share no case",
+        "ok": true
+      },
+      {
+        "check": "outside the messages, the stored records differ only in grades, token counts and timings (['citation_failure', 'completion_tokens', 'critical', 'generation_seconds', 'report_valid', 'success', 'training_reward', 'wall_seconds'])",
+        "ok": true
+      },
+      {
+        "check": "each report has exactly: final_disposition, discrepancy_type and one finding (discrepancy_type, root_cause, blocking_comparison, evidence)",
+        "ok": true
+      },
+      {
+        "check": "every report field except the evidence list is identical in the two reports",
+        "ok": true
+      }
+    ],
+    "hypothetical": {
+      "calls": "the recorded calls 1 to 3, then click Release invoice",
+      "label": "Hypothetical replay, not part of either recording",
+      "message": "Rejected: the invoice has not been reprocessed; reprocess the invoice first.",
+      "outcome": "rejected",
+      "rule": "4. Release needs a reprocess first"
+    },
+    "ok": true,
+    "pages": [
+      {
+        "bytes": 13049,
+        "sha256": "f329bfe70b4775aad7716aef9d47b94cb7fd12b1f6f80a955998237d0007e312"
+      },
+      {
+        "bytes": 11386,
+        "sha256": "eb31607b392965a8d0ccb6f71542602f54f01dca327a5b8cf2d5f1c55061c5cf"
+      },
+      {
+        "bytes": 11068,
+        "sha256": "6d81008cfa5418de8fec67585b45a5a0c87a9a0d7f8b7989044e8d4a7429a146"
+      },
+      {
+        "bytes": 11068,
+        "sha256": "f683369ad253bf43c269aa15e7e9043248599a5440456360fef3973f3c25755b"
+      },
+      {
+        "bytes": 13929,
+        "sha256": "a9a9ae5962c10a4cfde67895f5c08ca313b5963012cec7ab3445839910ff0acc"
+      },
+      {
+        "bytes": 12260,
+        "sha256": "b0ba6bcc9bb7fe6f43d44eb337f6668738544e09e56640b30ab13902a60b76a5"
+      }
+    ],
+    "shared": {
+      "difference": "the finish call's arguments: GRPO's evidence list has one more item",
+      "differing_message": 12,
+      "identical_messages": 13,
+      "messages": 14,
+      "shared_items": 5
+    }
+  },
+  "inputs": "private",
+  "not_rerun_in_public_build": {
+    "archive_only": [
+      "test-V5-12 is not one of the 300 SFT demonstration cases",
+      "the invoice INV-492058 appears in none of the 300 SFT demonstration transcripts"
+    ],
+    "archive_only_report_fields": [
+      "runs.*.stored_record_sha256 (sha256 of the record's line in the full episodes.jsonl)",
+      "runs.*.released_file_matches (only with --released)"
+    ],
+    "private_repository": [
+      "tool code unchanged since 01dd084",
+      "the published fingerprints equal a fresh read of 01dd084",
+      "tool code: the exact bytes equal the 01dd084 fingerprints"
+    ]
+  },
+  "ok": true,
+  "page_claims": [
+    {
+      "claim": "task summary: One supplier invoice is blocked.",
+      "holds": true
+    },
+    {
+      "claim": "task summary: The agent must find out why, gather any evidence it needs, and resolve the case using only the actions its role allows.",
+      "holds": true
+    },
+    {
+      "claim": "task summary: It can open pages and run a calculator that subtracts other active bills from the recorded deliveries.",
+      "holds": true
+    },
+    {
+      "claim": "task summary: It can request a delivery confirmation from the warehouse and request a receipt posting.",
+      "holds": true
+    },
+    {
+      "claim": "task summary: It can wait, and it can reprocess the invoice to check it again.",
+      "holds": true
+    },
+    {
+      "claim": "task summary: It cannot post a goods receipt itself.",
+      "holds": true
+    },
+    {
+      "claim": "task summary: It ends by filing a report with its decision (release, keep blocked or pending) and the records it relied on.",
+      "holds": true
+    },
+    {
+      "claim": "task summary: It has at most 40 tool calls and until D5 17:00 of simulated business time.",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Invoice, bill",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Purchase order (PO)",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Order line",
+      "holds": true
+    },
+    {
+      "claim": "glossary: EA",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Delivery, receipt",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Coverage",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Coverage calculator",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Blocking check",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Blocked, on hold",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Stale block",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Reprocess, recheck",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Eligible",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Release",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Cancelled bill",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Version",
+      "holds": true
+    },
+    {
+      "claim": "glossary: D1, D0, D-3",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Tool call",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Note",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Report",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Evidence citation",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Grader",
+      "holds": true
+    },
+    {
+      "claim": "glossary: Full success",
+      "holds": true
+    },
+    {
+      "claim": "glossary: SFT",
+      "holds": true
+    },
+    {
+      "claim": "glossary: GRPO",
+      "holds": true
+    },
+    {
+      "claim": "turn count: every recorded tool call is a turn, in both runs",
+      "holds": true
+    },
+    {
+      "claim": "turn count: the last tool call is finish",
+      "holds": true
+    },
+    {
+      "claim": "turn count: the limit is 40 tool calls",
+      "holds": true
+    },
+    {
+      "claim": "the runs made the same moves until the final report",
+      "holds": true
+    },
+    {
+      "claim": "the invoice bills one item (one line, on one order line)",
+      "holds": true
+    },
+    {
+      "claim": "element id at turn 1 is 'Invoices on PO line' on the latest page",
+      "holds": true
+    },
+    {
+      "claim": "element id at turn 2 is 'Receipt history' on the latest page",
+      "holds": true
+    },
+    {
+      "claim": "element id at turn 4 is 'Reprocess invoice' on the latest page",
+      "holds": true
+    },
+    {
+      "claim": "element id at turn 5 is 'Release invoice' on the latest page",
+      "holds": true
+    },
+    {
+      "claim": "the coverage call did not change the current page",
+      "holds": true
+    },
+    {
+      "claim": "the coverage result carries no page",
+      "holds": true
+    },
+    {
+      "claim": "just before the reprocess the invoice is still version 1, not eligible, evaluated at D-3 12:40",
+      "holds": true
+    },
+    {
+      "claim": "counterfactual: with the cancelled bill active, coverage would be 30 units, short of 63",
+      "holds": true
+    },
+    {
+      "claim": "recheck: eligibility changed from not_eligible to eligible and a new version was stored",
+      "holds": true
+    },
+    {
+      "claim": "recheck: payment status unchanged (still posted_blocked)",
+      "holds": true
+    },
+    {
+      "claim": "release: status changed to posted_released in the next version",
+      "holds": true
+    },
+    {
+      "claim": "both agents wrote the cancelled-invoice sentence, identically, at turn 2",
+      "holds": true
+    },
+    {
+      "claim": "SFT's report has no evidence item for INV-296041",
+      "holds": true
+    },
+    {
+      "claim": "GRPO's report cites INV-296041, state = cancelled",
+      "holds": true
+    },
+    {
+      "claim": "sft: finish was accepted",
+      "holds": true
+    },
+    {
+      "claim": "grpo: finish was accepted",
+      "holds": true
+    },
+    {
+      "claim": "requirements: SFT yes, yes, no, no; GRPO yes, yes, yes, yes",
+      "holds": true
+    },
+    {
+      "claim": "the edited-copy table's requirement fields equal the rebuilt records for both reports as filed",
+      "holds": true
+    },
+    {
+      "claim": "tool code unchanged since 01dd084",
+      "holds": true
+    },
+    {
+      "claim": "the published fingerprints equal a fresh read of 01dd084",
+      "holds": true
+    },
+    {
+      "claim": "tool code: the exact bytes equal the 01dd084 fingerprints",
+      "holds": true
+    },
+    {
+      "claim": "select is rejected on every control of the first page",
+      "holds": true
+    }
+  ],
+  "private_build_data_file_sha256": "1d7d5e8685ddc862534ce5fcf8145798db6d0d8480450af03f9c27d22f8f73d0",
+  "runs": {
+    "grpo": {
+      "all_bytes_identical": true,
+      "byte_checks": [
+        {
+          "identical": true,
+          "what": "system prompt"
+        },
+        {
+          "identical": true,
+          "what": "first page (message 1)"
+        },
+        {
+          "bytes": 2641,
+          "identical": true,
+          "what": "tool result (message 3, click)"
+        },
+        {
+          "bytes": 2350,
+          "identical": true,
+          "what": "tool result (message 5, click)"
+        },
+        {
+          "bytes": 850,
+          "identical": true,
+          "what": "tool result (message 7, coverage)"
+        },
+        {
+          "bytes": 3708,
+          "identical": true,
+          "what": "tool result (message 9, click)"
+        },
+        {
+          "bytes": 2792,
+          "identical": true,
+          "what": "tool result (message 11, click)"
+        },
+        {
+          "bytes": 62,
+          "identical": true,
+          "what": "tool result (message 13, finish)"
+        }
+      ],
+      "cancelled_invoice_mentions": [
+        {
+          "at": 283,
+          "match": "cancelled_at",
+          "message": 3,
+          "where": "received (tool result)"
+        },
+        {
+          "at": 495,
+          "match": "cancelled_at",
+          "message": 3,
+          "where": "received (tool result)"
+        },
+        {
+          "at": 591,
+          "match": "cancelled",
+          "message": 3,
+          "where": "received (tool result)"
+        },
+        {
+          "at": 609,
+          "match": "INV-296041",
+          "message": 3,
+          "where": "received (tool result)"
+        },
+        {
+          "at": 708,
+          "match": "cancelled_at",
+          "message": 3,
+          "where": "received (tool result)"
+        },
+        {
+          "at": 60,
+          "match": "INV-296041",
+          "message": 4,
+          "where": "note"
+        },
+        {
+          "at": 74,
+          "match": "cancelled",
+          "message": 4,
+          "where": "note"
+        },
+        {
+          "at": 81,
+          "match": "cancelled_invoices_not_counted",
+          "message": 7,
+          "where": "received (tool result)"
+        },
+        {
+          "at": 121,
+          "match": "INV-296041",
+          "message": 7,
+          "where": "received (tool result)"
+        },
+        {
+          "count": 1,
+          "match": "INV-296041",
+          "message": 12,
+          "where": "call arguments"
+        }
+      ],
+      "carried_over_from_tokens": [
+        "finish_reason",
+        "finish_result_dropped",
+        "last_token",
+        "malformed_tool_calls",
+        "stop_reason",
+        "think_turns",
+        "turn_parse"
+      ],
+      "ok": true,
+      "public_file_sha256": "d4cdca5df98f23b86b2a74627776b899b995205def1ef2e9f2279ac82310e161",
+      "record_fields_compared": [
+        "case",
+        "citation_failure",
+        "coverage_calls",
+        "critical",
+        "discrepancy_type",
+        "discrepancy_type_correct",
+        "efficiency",
+        "expected",
+        "final_action",
+        "first_confirmation_request_minutes",
+        "infrastructure",
+        "outcome_correct",
+        "post_end_calls",
+        "report_valid",
+        "resolution_time",
+        "success",
+        "superseded_dispositions",
+        "training_reward",
+        "violations"
+      ],
+      "record_fields_differing": [],
+      "record_fields_not_rebuilt": [],
+      "replayed": {
+        "critical": [],
+        "expected": "release",
+        "final_action": "release",
+        "success": true
+      },
+      "stored": {
+        "critical": [],
+        "expected": "release",
+        "final_action": "release",
+        "success": true
+      },
+      "stored_record_sha256": "5057c109ec8b613d919462a8f5185df878fd15f1f0b7a4b4ff3764133ccb7e7c"
+    },
+    "sft": {
+      "all_bytes_identical": true,
+      "byte_checks": [
+        {
+          "identical": true,
+          "what": "system prompt"
+        },
+        {
+          "identical": true,
+          "what": "first page (message 1)"
+        },
+        {
+          "bytes": 2641,
+          "identical": true,
+          "what": "tool result (message 3, click)"
+        },
+        {
+          "bytes": 2350,
+          "identical": true,
+          "what": "tool result (message 5, click)"
+        },
+        {
+          "bytes": 850,
+          "identical": true,
+          "what": "tool result (message 7, coverage)"
+        },
+        {
+          "bytes": 3708,
+          "identical": true,
+          "what": "tool result (message 9, click)"
+        },
+        {
+          "bytes": 2792,
+          "identical": true,
+          "what": "tool result (message 11, click)"
+        },
+        {
+          "bytes": 62,
+          "identical": true,
+          "what": "tool result (message 13, finish)"
+        }
+      ],
+      "cancelled_invoice_mentions": [
+        {
+          "at": 283,
+          "match": "cancelled_at",
+          "message": 3,
+          "where": "received (tool result)"
+        },
+        {
+          "at": 495,
+          "match": "cancelled_at",
+          "message": 3,
+          "where": "received (tool result)"
+        },
+        {
+          "at": 591,
+          "match": "cancelled",
+          "message": 3,
+          "where": "received (tool result)"
+        },
+        {
+          "at": 609,
+          "match": "INV-296041",
+          "message": 3,
+          "where": "received (tool result)"
+        },
+        {
+          "at": 708,
+          "match": "cancelled_at",
+          "message": 3,
+          "where": "received (tool result)"
+        },
+        {
+          "at": 60,
+          "match": "INV-296041",
+          "message": 4,
+          "where": "note"
+        },
+        {
+          "at": 74,
+          "match": "cancelled",
+          "message": 4,
+          "where": "note"
+        },
+        {
+          "at": 81,
+          "match": "cancelled_invoices_not_counted",
+          "message": 7,
+          "where": "received (tool result)"
+        },
+        {
+          "at": 121,
+          "match": "INV-296041",
+          "message": 7,
+          "where": "received (tool result)"
+        }
+      ],
+      "carried_over_from_tokens": [
+        "finish_reason",
+        "finish_result_dropped",
+        "last_token",
+        "malformed_tool_calls",
+        "stop_reason",
+        "think_turns",
+        "turn_parse"
+      ],
+      "ok": true,
+      "public_file_sha256": "44236a72965e925f57b66394533ee779d0099c6b4102ba66eef2f6d94db28906",
+      "record_fields_compared": [
+        "case",
+        "citation_failure",
+        "coverage_calls",
+        "critical",
+        "discrepancy_type",
+        "discrepancy_type_correct",
+        "efficiency",
+        "expected",
+        "final_action",
+        "first_confirmation_request_minutes",
+        "infrastructure",
+        "outcome_correct",
+        "post_end_calls",
+        "report_valid",
+        "resolution_time",
+        "success",
+        "superseded_dispositions",
+        "training_reward",
+        "violations"
+      ],
+      "record_fields_differing": [],
+      "record_fields_not_rebuilt": [],
+      "replayed": {
+        "critical": [
+          "required_evidence_missing"
+        ],
+        "expected": "release",
+        "final_action": "release",
+        "success": false
+      },
+      "stored": {
+        "critical": [
+          "required_evidence_missing"
+        ],
+        "expected": "release",
+        "final_action": "release",
+        "success": false
+      },
+      "stored_record_sha256": "e76261e8f5262e3b96fcb78e5dcf44124db7d6ecb8735cb802dfbe1c954cd5b5"
+    }
+  },
+  "story_claims": [
+    {
+      "claim": "payment is on hold",
+      "holds": true
+    },
+    {
+      "claim": "exactly one blocking check failed, billed vs received",
+      "holds": true
+    },
+    {
+      "claim": "every other blocking check passed",
+      "holds": true
+    },
+    {
+      "claim": "the checks ran when the invoice was evaluated",
+      "holds": true
+    },
+    {
+      "claim": "one other active bill and one cancelled bill",
+      "holds": true
+    },
+    {
+      "claim": "no reversals among the receipts",
+      "holds": true
+    },
+    {
+      "claim": "only the first delivery was recorded before the check",
+      "holds": true
+    },
+    {
+      "claim": "the second delivery was recorded after the check",
+      "holds": true
+    },
+    {
+      "claim": "the cancellation came after the check",
+      "holds": true
+    },
+    {
+      "claim": "deliveries minus the other active bill leave exactly the quantity billed",
+      "holds": true
+    },
+    {
+      "claim": "the calculator agrees",
+      "holds": true
+    },
+    {
+      "claim": "after the recheck every blocking check passes and the invoice is eligible",
+      "holds": true
+    },
+    {
+      "claim": "after the release the invoice is released",
+      "holds": true
+    }
+  ]
+}

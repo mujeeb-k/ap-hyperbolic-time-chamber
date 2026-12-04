@@ -160,6 +160,7 @@ Everything above runs on a CPU from a fresh clone. These parts of the study do n
 | `scripts/build_outcomes.py`, `scripts/posthoc/` | How `data/outcomes.csv` was made. These need the stored transcripts, which are not released (see below) | Apache-2.0 |
 | `data/outcomes.csv` | One row per evaluated episode (described below) | CC BY 4.0 |
 | `data/episodes/` | Three stored episodes, exactly as recorded: test case `test-V5-12` for SFT-v2 and for GRPO seed 1, and V6 case `v6-V4-10` for SFT-v2 | CC BY 4.0 |
+| `demo/` | [View the walkthrough](https://mujeeb-k.github.io/right-actions-demo/). A static walkthrough of test case `test-V5-12`, rebuilt from the two `data/episodes/` files above with the release's environment and grader. `demo/README.md` says how to view, rebuild and check it, and which checks need material this release does not hold | Apache-2.0 (code), CC BY 4.0 (page text and data) |
 | `docs/preregistration/`, `preregistration_proof/` | The pre-registration record, its OpenTimestamps receipt (`.ots`), the pre-registered plan and a script that checks the plan against the record | Apache-2.0 (code), CC BY 4.0 (documents) |
 | `tests/` | Tests that rebuild the frozen sets and check them against their freeze records | Apache-2.0 |
 

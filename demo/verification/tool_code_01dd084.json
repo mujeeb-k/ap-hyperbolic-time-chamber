@@ -1,0 +1,27 @@
+{
+ "about": "Historical fingerprints of the agent's tool code at the primary evaluation's commit, supplied by the author from the private repository. sha256 is the sha256 of the file's exact bytes at that commit. syntax_sha256 is the release's structural hash (scripts/verify_release.py syntax_hash: the syntax tree without docstrings, keeping public functions' docstrings where public_docstrings_in_syntax_hash is true, because they become tool schemas). The release's copies of these files had comments and docstrings edited for publication, so their bytes differ; their syntax_sha256 must still match. These values let a reader check the released code against the author's record. They do not independently authenticate the private commit.",
+ "commit": "01dd084",
+ "files": [
+  {
+   "path": "src/ap_sim/training/environment.py",
+   "bytes": 24257,
+   "sha256": "6daf1f48e5f17aea488593afbe1e125c182c3f17acee0093a6255a7d85eac43e",
+   "syntax_sha256": "4c6b33ec294a1c3526ea7d2e25e1502e9722534444bf7ffb033ce279353e5656",
+   "public_docstrings_in_syntax_hash": true
+  },
+  {
+   "path": "src/ap_sim/interfaces/tools.py",
+   "bytes": 15868,
+   "sha256": "6b3220c60f7f758e5b372809a8adc834dc93e5c3a3bed0351bc47e597175e198",
+   "syntax_sha256": "88cfbc082ff16300020181b6c28057118a0a1ce0ba70a648fbfdde6293a6699d",
+   "public_docstrings_in_syntax_hash": false
+  },
+  {
+   "path": "src/ap_sim/training/prompt.py",
+   "bytes": 4458,
+   "sha256": "c96227821469b8087b1f8c9faa8ecb8f2308fbd16b8f0f7ae8db7e44bf3a0e51",
+   "syntax_sha256": "6da4bfe8bd5678d49943d6aaa211a855de25726bb0a6692f5b2df60d46702dd8",
+   "public_docstrings_in_syntax_hash": false
+  }
+ ]
+}

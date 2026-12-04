@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A blocked invoice, replayed</title>
+<link rel="stylesheet" href="walkthrough.css">
+</head>
+<body>
+<div class="pg">
+  <header class="top">
+    <p class="title">A blocked invoice, replayed</p>
+    <nav class="toplinks" aria-label="Paper and code"><a href="https://mujeeb-k.github.io/#ap-rl-environment">Paper</a><a href="https://github.com/mujeeb-k/ap-hyperbolic-time-chamber">Code and data</a></nav>
+    <p class="scope">Two recorded AI runs on the same simulated accounts-payable case. This replay follows one of the paper's 200 held-out test cases.</p>
+  </header>
+
+  <nav class="trace" aria-label="Steps of the replay">
+    <p class="trace-now"><span id="trace-now"></span>
+      <button type="button" class="lnk" id="trace-toggle" aria-expanded="false" aria-controls="trace">All steps</button></p>
+    <ol id="trace"></ol>
+    <p class="clock" id="clock"></p>
+  </nav>
+
+  <section class="doc" id="doc" aria-label="The invoice"></section>
+
+  <div class="head">
+    <h1 class="take" id="take"></h1>
+    <p class="lede" id="lede"></p>
+  </div>
+
+  <main class="zones" id="zones">
+    <aside class="agent" id="agent" aria-label="The agent's activity"></aside>
+    <div class="main" id="main">
+      <section class="front" id="screen" aria-label="What came back"></section>
+      <section class="detail" id="records" aria-label="What it shows"></section>
+    </div>
+  </main>
+
+  <main class="reports" id="reports" aria-label="The two reports" hidden></main>
+
+  <footer class="more" id="more"></footer>
+</div>
+
+<div class="bar" id="bar"><div class="bar-in nav" id="nav"></div></div>
+
+<dialog id="overlay" aria-labelledby="overlay-title">
+  <div class="overlay-head"><h2 id="overlay-title"></h2><button type="button" id="overlay-close">Close</button></div>
+  <div class="overlay-body" id="overlay-body"></div>
+</dialog>
+<div id="tips"></div>
+
+<script src="data/test-V5-12.js"></script>
+<script src="walkthrough.js"></script>
+</body>
+</html>
