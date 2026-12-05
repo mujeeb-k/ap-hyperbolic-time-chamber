@@ -97,6 +97,12 @@ OURS_JS = """(sel) => { const c = document.querySelector(sel).cloneNode(true);
   const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT), parts = [];
   while (w.nextNode()) parts.push(w.currentNode.textContent);
   return parts.join(' ').replace(/\\s+/g, ' '); }"""
+PLAIN_JS = """(sel) => { const c = document.querySelector(sel).cloneNode(true);
+  c.querySelectorAll('iframe, .note, pre.raw, [hidden], [data-verbatim]').forEach(f => f.remove());
+  const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT), parts = [];
+  while (w.nextNode()) parts.push(w.currentNode.textContent);
+  return parts.join(' ').replace(/\\s+/g, ' '); }"""
+SHORTHAND = re.compile(r"\bEA\b|\bRev\b|\bPO line\b|Invoice vs receipt|Business time|\bD-?\d+ \d\d:\d\d|\bD‑\d|Invoice state|Eligibility at last check|\beligibility: ", re.I)
 SMALL_JS = """() => { const out = [];
   for (const e of document.querySelectorAll('.pg *, .bar *')) {
     if (e.closest('iframe, .ui-window, [hidden]') || !e.offsetParent) continue;
@@ -220,7 +226,7 @@ def main() -> int:
                 elif n in (5, 6):
                     res = next(g for g in json.loads(st[n - 1]["received_raw"])["observation"]["regions"] if g["role"] == "result")["records"][0]
                     line = page.inner_text("#records .sysline")
-                    need(not frames and f"“{res['fields']['message']}”" in line and X["turns"][n - 1]["clock"] in line and page.get_attribute("#records .sysline", "data-id") == res["id"]
+                    need(not frames and f"“{res['fields']['message']}”" in line and f"Response received at {X['turns'][n - 1]['clock'].split()[1]}" in line and page.get_attribute("#records .sysline", "data-id") == res["id"]
                          and page.is_visible("#records .sysline [data-open=ui]"), f"{tag}: the system's response is not quoted with its time and Full screen ({line})")
                 else:
                     need(frames and all(f["src"] == X["pages"][pi] for f in frames), f"{tag}: a screen piece is not the application's page")
@@ -274,20 +280,22 @@ def main() -> int:
                 r_at = X["turns"][n - 1]["clock"].replace("D-", "D‑")
                 if n > 1:
                     c_at = X["turns"][n - 2]["clock"].replace("D-", "D‑")
-                    need((did["control"]["name"] in slots[0][1] if did["tool"] == "click" else "coverage calculator" in slots[0][1]) and c_at in slots[0][1] and f"response {r_at}" in slots[0][1], f"{tag}: the call and its times")
+                    need((did["control"]["name"] in slots[0][1] if did["tool"] == "click" else "coverage calculator" in slots[0][1]) and f"Sent at {c_at.split()[1]}" in slots[0][1] and f"Response received at {r_at.split()[1]}" in slots[0][1], f"{tag}: the call and its times")
                 else:
-                    need(r_at in slots[0][1], f"{tag}: the response time")
+                    need(f"Response received at {r_at.split()[1]}" in slots[0][1], f"{tag}: the response time")
                 if nxt["tool"] == "finish":
                     need("Files its report" in slots[-1][1], f"{tag}: the next recorded action")
                 fields = page.evaluate("() => Object.fromEntries([...document.querySelectorAll('#doc [data-field]')].map(e => [e.dataset.field, {v: e.dataset.value, t: e.innerText}]))")
-                need(fields["eligibility"]["v"] == inv["eligibility"] and fields["state"]["v"] == inv["state"] and fields["version"]["t"] == f"Rev {inv['version']}", f"{tag}: invoice header differs from the system's invoice")
-                need(inv["evaluated_at"].replace("D-", "D‑") in page.inner_text("#doc .sf:has([data-field=eligibility]) .doc-meta"), f"{tag}: eligibility does not carry its evaluation time")
+                need(fields["eligibility"]["v"] == inv["eligibility"] and fields["state"]["v"] == inv["state"] and fields["version"]["t"] == f"Revision {inv['version']}"
+                     and fields["eligibility"]["t"] == {"not_eligible": "Failed", "eligible": "Passed"}[inv["eligibility"]], f"{tag}: invoice header differs from the system's invoice")
+                when_ = "Original check before the investigation" if inv["evaluated_at"] == chk["at"] else f"Recheck on investigation day 1 at {inv['evaluated_at'].split()[1]}"
+                need(page.inner_text("#doc .sf:has([data-field=eligibility]) .doc-meta") == when_ and page.get_attribute("#doc [data-field=evaluated]", "data-at") == inv["evaluated_at"], f"{tag}: the matching check is not named by its event")
                 doc = page.inner_text("#doc")
-                need(all(x in doc for x in (W["context"]["invoice"], W["context"]["supplier"], W["context"]["po_line"], "1,159.20", f"{W['context']['quantity']} EA")), f"{tag}: transaction identity with quantity and amount")
-                need("Invoice state" in doc and "Eligibility at last check" in doc, f"{tag}: the two state fields are not labelled")
+                need(all(x in doc for x in (W["context"]["invoice"], W["context"]["supplier"], W["context"]["po_line"], "1,159.20", f"{W['context']['quantity']} units")), f"{tag}: transaction identity with quantity and amount")
+                need("Invoice status" in doc and "Latest matching check" in doc, f"{tag}: the two state fields are not labelled")
                 if n == 1:
                     need(all(x in doc for x in (W["context"]["invoice_line"], W["context"]["po"], "18.40")), f"{tag}: the full transaction context")
-                    need("Quantity\n" in doc and "EA = each" not in doc and page.query_selector("#doc [data-tip=ea]"), f"{tag}: Quantity, with EA defined on demand")
+                    need(f"Quantity\n{W['context']['quantity']} units" in doc and "Purchase order line" in doc, f"{tag}: quantity in units, purchase order line spelled out")
                 detail = page.inner_text("#records")
                 ntiles = page.evaluate("() => document.querySelectorAll('#records .tile').length")
                 need((ntiles > 0) == (n == 4), f"{tag}: the quantity chart appears on a turn other than the coverage turn ({ntiles} tiles)")
@@ -303,7 +311,7 @@ def main() -> int:
                 else:
                     need(not page.is_visible("#calc"), f"{tag}: an arithmetic panel on a step without one")
                 if n == 2:
-                    need(page.inner_text("#lede") == f"Three invoices refer to this purchase-order line. The agents are reviewing the {W['context']['quantity']}-unit invoice. One other invoice is still active. The third was canceled.", f"{tag}: the caption")
+                    need(page.inner_text("#lede") == f"Three invoices refer to this purchase order line. The agents are reviewing the {W['context']['quantity']}-unit invoice. One other invoice is still active. The third was canceled.", f"{tag}: the caption")
                     need([r["rid"] for r in calc_rows] == [W["context"]["invoice"], o["id"], c["id"]]
                          and [r["value"] for r in calc_rows] == [f"{W['context']['quantity']} units under review", f"{o['quantity']} units billed", "canceled · 0 units deducted"]
                          and [r["label"].split(" INV-")[0] for r in calc_rows] == ["Invoice under review", "Other active invoice", f"{c['quantity']}-unit invoice"], f"{tag}: the three invoices' roles ({calc_rows})")
@@ -311,7 +319,7 @@ def main() -> int:
                     need(page.inner_text("#lede") == "At the original check, only the first receipt was on file. A second receipt was posted before the agents began their investigation.", f"{tag}: the caption")
                     need([r["value"] for r in calc_rows] == [f"{W['context']['quantity']} billed − {r1_['quantity']} recorded as received = {chk['short']} units short",
                                                              f"{r1_['quantity']} on the first receipt + {r2_['quantity']} on the second = {cov['net']} units recorded as received"]
-                         and calc_rows[0]["label"].startswith("At the original check") and "Reconstructed from recorded posting times" in calc_rows[0]["label"]
+                         and calc_rows[0]["label"] == "At the original check, before the investigation (reconstructed)" and page.query_selector("#calc [data-tip=workedout]")
                          and calc_rows[1]["label"].startswith("At the start of the investigation"), f"{tag}: the two equations and their labels ({calc_rows})")
                 if n == 4:
                     tiles = page.evaluate(TILES_JS, "#records")
@@ -334,21 +342,25 @@ def main() -> int:
                     ch = page.evaluate("() => Object.fromEntries([...document.querySelectorAll('#records [data-change]')].map(r => [r.dataset.change, {changed: r.classList.contains('changed'), t: r.innerText}]))")
                     changed = sorted(k for k, v in ch.items() if v["changed"])
                     if n == 5:
-                        need(changed == ["comparison", "eligibility"] and "Not eligible" in ch["eligibility"]["t"] and "Eligible" in ch["eligibility"]["t"], f"{tag}: changed {changed}")
-                        need("unchanged" in ch["state"]["t"] and "Fail" in ch["comparison"]["t"] and "Pass" in ch["comparison"]["t"], f"{tag}: unchanged state, Fail to Pass")
+                        ct = ch["check"]["t"]
+                        need(changed == ["check"] and all(x in ct for x in ("Latest matching check", "Failed", "Passed", "Original check before the investigation", "Recheck on investigation day 1 at 09:15", "Invoice quantity compared with received quantity", f"{chk['comparison']['id']}, revision 1 → 2")), f"{tag}: changed {changed} ({ct})")
+                        need("unchanged" in ch["state"]["t"] and "Invoice status" in ch["state"]["t"], f"{tag}: unchanged invoice status")
                         need(f"{cov['available']} units" in ch["coverage"]["t"] and "unchanged" in ch["coverage"]["t"], f"{tag}: coverage unchanged")
                     else:
-                        need(changed == ["state"] and "On hold" in ch["state"]["t"] and "Released" in ch["state"]["t"] and "unchanged" in ch["eligibility"]["t"], f"{tag}: changed {changed}")
-                    need(f"Rev {prev['version']} → Rev {inv['version']}" in detail, f"{tag}: the invoice revision is not named")
+                        need(changed == ["state"] and "On hold" in ch["state"]["t"] and "Released" in ch["state"]["t"] and "unchanged" in ch["check"]["t"] and "Passed" in ch["check"]["t"], f"{tag}: changed {changed}")
+                    need(f"revision {prev['version']} → {inv['version']}" in detail, f"{tag}: the invoice revision is not named")
                     need(page.evaluate("() => { const r = document.querySelector('#records'); return r.querySelector('.changes').getBoundingClientRect().top < r.querySelector('.sysline').getBoundingClientRect().top; }") and not page.is_visible("#screen"), f"{tag}: the state change does not lead")
                     need(page.inner_text("#records .cap").startswith("Reprocess result" if n == 5 else "Release result"), f"{tag}: the result caption")
                     if n == 5:
-                        need(page.inner_text("#lede") == "The agents asked the system to run the match again using the current records. It marked the invoice eligible for release. Removing the hold took a separate action.", f"{tag}: the lede")
+                        need(page.inner_text("#lede") == "The invoice passed the matching check and is eligible for release. It remains on hold until the agent releases it.", f"{tag}: the lede")
                     big = page.evaluate("() => [...document.querySelectorAll('#records .changed .now, #records .changed td')].filter(e => { const b = getComputedStyle(e).backgroundColor; return b !== 'rgba(0, 0, 0, 0)' && e.getBoundingClientRect().width > 300; }).length")
                     page.wait_for_timeout(1800)
                     persist = page.evaluate("() => [...document.querySelectorAll('#records .changed .flash')].map(e => getComputedStyle(e).backgroundColor)")
                     need(big == 0 and all(p_ in ("rgba(0, 0, 0, 0)", "transparent") for p_ in persist), f"{tag}: a large or permanent yellow highlight on the change")
                 text = page.evaluate(OURS_JS, ".pg")
+                left = SHORTHAND.findall(page.evaluate(PLAIN_JS, ".pg") + " " + page.evaluate(PLAIN_JS, ".bar"))
+                need(not left, f"{tag}: leftover shorthand {sorted(set(left))}")
+                need(page.inner_text("#clock") == f"Investigation day 1 at {X['turns'][n - 1]['clock'].split()[1]}", f"{tag}: the clock")
                 early(text, n, tag)
                 need(not SPOILER.search(text), f"{tag}: names a run, the grader or a verdict before the Reports step")
                 copy_rules(text, tag)
@@ -421,6 +433,8 @@ def main() -> int:
                 need(not page.evaluate(SMALL_JS), f"{tag}: text below 13px")
                 text = page.evaluate(OURS_JS, ".pg")
                 copy_rules(text, tag)
+                left = SHORTHAND.findall(page.evaluate(PLAIN_JS, ".pg") + " " + page.evaluate(PLAIN_JS, ".bar"))
+                need(not left, f"{tag}: leftover shorthand {sorted(set(left))}")
                 if size in ("desktop", "mobile"):
                     tips(page, tag, mouse=False)
                     page.evaluate("() => scrollTo(0, 0)")
@@ -445,14 +459,15 @@ def main() -> int:
                     calc_txt = " ".join(vals.get(t, "−" if t == "-" else t) for t in derived["expression"].split()) + f" = {derived['value']} units"
                     need(any(r[0] == f"Calculation {calc_txt}" for r in ev_rows) and calc_txt == "31 + 49 − 17 = 63 units", f"{tag}: the calculation is not shown in quantities ({calc_txt})")
                     heads = page.text_content(".rtable thead")
-                    need("SFT model" in heads and "GRPO model" in heads and "scripted demonstrations" in heads and "SFT model after further reinforcement learning" in heads, f"{tag}: the two models are not introduced")
+                    need("Supervised fine-tuning (SFT)" in heads and "Group Relative Policy Optimization (GRPO)" in heads and "SFT model" in heads and "GRPO model" in heads, f"{tag}: the two models are not introduced")
+                    need("fine-tuning" not in page.text_content("#graded thead") and "Optimization" not in page.text_content("#graded thead"), f"{tag}: the models are introduced more than once")
                     quote = W["notes"]["cancel_quote"]
                     cq = cov["cancelled"][0]["quantity"]
                     need(page.inner_text("#take") == "What did each agent cite?" and page.inner_text("#lede") == f"Both agents recorded that the {cq}-unit invoice was canceled. Both filed the same calculation. Only the GRPO report cited the record showing why those {cq} units could be left out."
                          and page.evaluate("() => document.querySelector('#lede').getBoundingClientRect().bottom <= document.querySelector('#filed').getBoundingClientRect().top"), f"{tag}: the caption above the evidence table")
                     tops = page.evaluate("() => ['#filed', '#rule', '#graded'].map(s => document.querySelector(s).getBoundingClientRect().top)")
                     need(tops == sorted(tops) and "What each model filed" in page.inner_text("#filed") and "reporting rule" in page.inner_text("#rule") and "graded" in page.inner_text("#graded"), f"{tag}: filed evidence, then the rule, then the grades")
-                    need("every canceled invoice on the PO line" in page.inner_text("#rule") and page.query_selector("#rule [data-tip=req4]"), f"{tag}: the reporting rule below the filed evidence")
+                    need("every canceled invoice on the purchase order line" in page.inner_text("#rule") and page.query_selector("#rule [data-tip=req4]"), f"{tag}: the reporting rule below the filed evidence")
                     req4 = next(r for r in W["rules"]["report"] if r["title"].startswith("4."))
                     page.click("#rule [data-tip=req4]")
                     t4 = page.text_content("#tip-req4")
@@ -469,7 +484,7 @@ def main() -> int:
                          f"{tag}: the shared summary does not cover every non-evidence field")
                     need(page.inner_text("#study p") == "This case illustrates a reporting omission observed across the test set. Across 27 stale-block test cases with a canceled invoice, the SFT model saw the cancellation record in all 27 and cited it in 16. The preregistered GRPO run cited it in all 27."
                          and page.evaluate("() => document.querySelector('#graded').getBoundingClientRect().top < document.querySelector('#study').getBoundingClientRect().top"), f"{tag}: the case in the study, below the comparison")
-                    need(shr.startswith("Both reports also state:") and "Release" in shr and "None" in shr and "Invoice vs receipt" in shr and sr["root_cause"] in shr, f"{tag}: the shared summary ({shr})")
+                    need(shr.startswith("Both reports also state:") and "Release" in shr and "None" in shr and "invoice quantity compared with received quantity" in shr and sr["root_cause"] in shr, f"{tag}: the shared summary ({shr})")
                     need("finish tool accepted both reports" in text and GRADER in text and "not that the work is correct by general accounting or audit standards" in text, f"{tag}: acceptance, the approved grader sentence and its scope")
                     need(text.count(GRADER) == 1, f"{tag}: the grader sentence is repeated")
                     page.click("#add-cite")

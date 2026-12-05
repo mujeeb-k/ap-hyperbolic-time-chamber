@@ -117,7 +117,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 /* The step's arithmetic beside its explanation: each label directly above its equation */
 .head.with-calc { grid-template-columns: minmax(0, 1fr) minmax(0, 32rem); column-gap: var(--s6); align-items: start; }
 .arith .interp.eq { max-width: none; }
-.arith .interp.eq li { grid-template-columns: 1fr; gap: 2px; padding: var(--s2) 0; }
+.arith .interp.eq li { grid-template-columns: 1fr; gap: 2px; padding: 6px 0; }
 .arith .interp.eq .cl { font: var(--f-cap); color: var(--muted); }
 .arith .interp.eq .cl .rid { display: inline; margin-left: 6px; }
 .arith .interp.eq .cv { font-size: 1.0625rem; }
@@ -132,7 +132,8 @@ button:disabled { cursor: default; opacity: 0.4; }
 .activity .act { font-weight: 400; }
 .activity .act b { font-weight: 600; }
 .activity li[data-slot=note] { grid-template-columns: 1fr; gap: 2px; padding: 10px var(--s3); background: var(--surface); border-radius: 8px; }
-.when, .lab { font: var(--f-cap); color: var(--muted); white-space: nowrap; }
+.lab { font: var(--f-cap); color: var(--muted); white-space: nowrap; }
+.when { font: var(--f-cap); color: var(--muted); }
 .activity .lnk { margin-left: 4px; }
 .activity li > .lnk { margin-left: 0; justify-self: start; text-align: left; }
 .note { font: 0.9375rem/1.5 var(--sans); color: #3c4043; }
@@ -204,7 +205,9 @@ button:disabled { cursor: default; opacity: 0.4; }
 .flash { display: inline-flex; align-items: center; gap: var(--s1); border-radius: 6px; padding: 2px 4px; margin: -2px -4px; animation: flash 1600ms ease-out both; }
 @keyframes flash { 0%, 35% { background: var(--mark); } 100% { background: transparent; } }
 .state-line { display: block; }
-.changes .was { color: var(--muted); white-space: nowrap; }
+.changes .was { color: var(--muted); }
+.changes .flash { flex-wrap: wrap; }
+.changes .flash .rid, .changes .was .rid { flex-basis: 100%; }
 .changes .was .st, .changes .was .result { background: var(--surface); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
 .changes .arrow { color: var(--muted); width: 24px; }
 .changes tr.same { color: var(--muted); }
@@ -218,6 +221,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 .rows { display: grid; row-gap: 10px; }
 .row { display: grid; grid-template-columns: var(--label-w) minmax(0, 1fr) var(--num-w); align-items: center; column-gap: var(--s4); min-height: 38px; }
 .row .lbl { display: grid; justify-items: start; text-align: left; }
+@media (min-width: 861px) { #hist .row { grid-template-columns: 300px minmax(0, 1fr) var(--num-w); } }   /* its rows carry event labels */
 .row .lbl .soft { display: block; }
 .row .num { font-weight: 600; text-align: right; font-size: 1.0625rem; }
 .row.key .num { color: var(--accent); }
